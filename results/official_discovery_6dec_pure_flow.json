@@ -1,6 +1,6 @@
 {
   "model": "AtomicFlow-V5.3c",
-  "checkpoint": "/data/sutianhao/prophet-flow/model_vault/v5.3c_top10_flagship_cycle01/autonomous_champion.pt",
+  "checkpoint": "checkpoints/autonomous_champion.pt",
   "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
   "pymatgen_version": "2026.12.15",
   "energy_decimals": 6,
