@@ -1,7 +1,9 @@
 import json
 import math
 
+import importlib.util
 import io
+import warnings
 from typing import Callable, List, Mapping, Optional, Sequence, Union
 
 import numpy as np
@@ -13,6 +15,44 @@ from e3nn.util.jit import compile_mode
 
 from .layer_norm import RMSLayerNorm
 import torch.nn as nn
+
+_OEQ_AVAILABLE: Optional[bool] = None
+_WARNED_NO_OEQ: bool = False
+
+
+def has_openequivariance() -> bool:
+    """Return True if optional CUDA accelerator `openequivariance` is importable."""
+    global _OEQ_AVAILABLE
+    if _OEQ_AVAILABLE is None:
+        _OEQ_AVAILABLE = importlib.util.find_spec("openequivariance") is not None
+    return _OEQ_AVAILABLE
+
+
+def resolve_use_kernel(
+    use_kernel: Optional[bool],
+    device: Optional[Union[str, torch.device]] = None,
+    warn_on_fallback: bool = True,
+) -> bool:
+    """Resolve effective `openequivariance` kernel usage with clean fallback to pure PyTorch/e3nn."""
+    global _WARNED_NO_OEQ
+    if device is not None:
+        dev_type = torch.device(device).type
+        cuda_ok = dev_type == "cuda" and torch.cuda.is_available() and getattr(torch.version, "hip", None) is None
+    else:
+        cuda_ok = torch.cuda.is_available() and getattr(torch.version, "hip", None) is None
+    want = cuda_ok if use_kernel is None else (bool(use_kernel) and cuda_ok)
+    if want and not has_openequivariance():
+        if warn_on_fallback and not _WARNED_NO_OEQ:
+            _WARNED_NO_OEQ = True
+            warnings.warn(
+                "Optional CUDA extension `openequivariance` is not installed; falling back to "
+                "pure PyTorch/e3nn TensorProduct (numerically equivalent; install `openequivariance` "
+                "for faster GPU throughput).",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        return False
+    return want
 
 def _broadcast(src: torch.Tensor, other: torch.Tensor, dim: int):
 
@@ -416,6 +456,7 @@ class TPConvolution(torch.nn.Module):
         _, _, inv = tp_irreps.sort()
         instructions_tp = [instructions_tp[i] for i in inv]
 
+        self.kernel = resolve_use_kernel(self.kernel, warn_on_fallback=True)
         if self.kernel:
             from openequivariance import TensorProductConv, TPProblem
 

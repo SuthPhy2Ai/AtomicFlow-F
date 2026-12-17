@@ -31,10 +31,10 @@ This guide documents the complete **4-stage progressive decoupled training pipel
 
 ### Prerequisites
 
-1. Install dependencies (including `lmdb` and `torch-geometric` for training):
+1. Install dependencies (including LMDB / Parquet / PyG packages for training):
    ```bash
-   pip install -r requirements.txt && pip install --no-deps -e .
-   pip install lmdb torch-geometric pytest
+   pip install -r requirements.txt && pip install --no-deps --no-build-isolation -e .
+   pip install lmdb lz4 msgpack pyarrow matscipy torch-geometric pytest
    ```
 2. Place `prophet-oame-mbd.pt` in `./checkpoints/prophet-oame-mbd.pt` and the curated training LMDBs + calibration sidecar under `./data_store/` (see [`docs/DATASETS.md`](DATASETS.md) and `configs/v53c_l3_l4_suite.yaml`).
 
@@ -71,5 +71,5 @@ Measured on `2× NVIDIA RTX PRO 6000 Blackwell (96 GB)` with `bf16` enabled for 
 Run the offline physics, loss, and firewall unit tests (no GPU or training LMDB required for CPU-compatible checks):
 
 ```bash
-PYTHONPATH=.:third_party/prophet:scripts pytest -q tests/
+pytest -q tests/
 ```

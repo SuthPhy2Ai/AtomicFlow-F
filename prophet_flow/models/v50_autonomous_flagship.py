@@ -44,6 +44,7 @@ from prophet.model import (
     TPConvolution,
     bessel_basis,
     polynomial_cutoff,
+    resolve_use_kernel,
     scatter,
 )
 from prophet_flow.eval.zero_teacher_firewall import (
@@ -818,9 +819,7 @@ class V50StatePurePES(nn.Module):
         self.arch_metadata = meta
         self.pes_rank_cfg = pes_rank_cfg
 
-        if use_kernel is None:
-            use_kernel = torch.cuda.is_available()
-        self.use_kernel = bool(use_kernel)
+        self.use_kernel = resolve_use_kernel(use_kernel)
 
         self.atomic_numbers = [int(z) for z in meta["atomic_numbers"]]
         self.n_species = len(self.atomic_numbers)
@@ -2140,7 +2139,7 @@ class V50AutonomousCascadeModule(nn.Module):
             if dev_obj.index is None:
                 dev_obj = torch.device("cuda", torch.cuda.current_device())
             torch.cuda.set_device(dev_obj)
-        eff_kernel = bool((dev_obj.type == "cuda" and torch.cuda.is_available()) if use_kernel is None else (use_kernel and dev_obj.type == "cuda" and torch.cuda.is_available()))
+        eff_kernel = resolve_use_kernel(use_kernel, device=dev_obj)
 
         payload = (
             torch.load(bundle_or_path, map_location="cpu", weights_only=False)
@@ -2315,7 +2314,7 @@ def build_v50_autonomous_flagship_from_v40_anchor(
         if dev_obj.index is None:
             dev_obj = torch.device("cuda", torch.cuda.current_device())
         torch.cuda.set_device(dev_obj)
-    eff_kernel = bool(use_kernel and dev_obj.type == "cuda" and torch.cuda.is_available())
+    eff_kernel = resolve_use_kernel(use_kernel, device=dev_obj)
 
     meta, prophet_raw_sd = extract_prophet_arch_metadata_and_sd(prophet_ckpt_path)
     if delta_mu_89 is not None:

@@ -59,3 +59,18 @@ def test_infer_crystals_cli_parses_cleanly(tmp_path: Path) -> None:
     )
     assert args.batch_size == 16
     assert args.conservative_forces is True
+
+
+def test_prophet_vendor_bootstrap_and_kernel_resolution() -> None:
+    import inspect
+    import prophet_flow
+    from prophet.model import has_openequivariance, resolve_use_kernel
+    from prophet_flow.calculator import AtomicFlowCalculator
+
+    assert hasattr(prophet_flow, "__version__")
+    assert isinstance(has_openequivariance(), bool)
+    assert resolve_use_kernel(False, device="cpu", warn_on_fallback=False) is False
+    sig = inspect.signature(AtomicFlowCalculator.__init__)
+    assert "checkpoint_path" in sig.parameters
+    assert "checkpoint" in sig.parameters
+

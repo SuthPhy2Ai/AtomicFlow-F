@@ -13,6 +13,7 @@ Verifies on GPU:
 
 from __future__ import annotations
 
+from pathlib import Path
 import copy
 import time
 
@@ -21,8 +22,6 @@ import pytest
 import torch
 from ase import Atoms
 from ase.build import bulk, make_supercell
-
-from prophet.calculator import KairosCalculator
 
 from prophet_flow.inference import ProphetFlowPreRelaxer, ProphetFlowRelaxer
 from prophet_flow.losses.trajectory_shortcut import TrajectoryChordShortcutLoss
@@ -172,6 +171,10 @@ def test_manifold_torus_and_log_strain_symmetries():
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for MCSD kernel tests")
+@pytest.mark.skipif(
+    not Path(DEFAULT_PROPHET_CKPT).is_file(),
+    reason=f"Optional upstream teacher checkpoint not present: {DEFAULT_PROPHET_CKPT}",
+)
 def test_mcsd_flow_warmstart_equivariance_supercell_and_speed():
     device = "cuda"
     # 1. Warm-start both 6L (primary) and 10L (max-capacity) models from prophet-oame-mbd.pt
@@ -300,6 +303,10 @@ def test_mcsd_flow_warmstart_equivariance_supercell_and_speed():
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
+@pytest.mark.skipif(
+    not Path(DEFAULT_PROPHET_CKPT).is_file(),
+    reason=f"Optional upstream teacher checkpoint not present: {DEFAULT_PROPHET_CKPT}",
+)
 def test_trajectory_shortcut_loss_bf16_and_relaxer_interfaces(tmp_path):
     device = "cuda"
     student = ProphetFlowModel.from_pretrained_prophet(n_layers=6, device=device).train()
@@ -361,6 +368,8 @@ def test_trajectory_shortcut_loss_bf16_and_relaxer_interfaces(tmp_path):
     relaxed_list_2 = relaxer.relax_atoms_list(atoms_pair, steps=2)
     assert len(relaxed_list_1) == 2 and len(relaxed_list_2) == 2
     assert "prophet_flow_aux_e_per_atom" in relaxed_list_1[0].info
+
+    from prophet.calculator import KairosCalculator
 
     prophet_calc = KairosCalculator(model_path=DEFAULT_PROPHET_CKPT, use_kernel=True, device=device)
     pre_calc = ProphetFlowPreRelaxer(relaxer, downstream_calc=prophet_calc, steps=1)

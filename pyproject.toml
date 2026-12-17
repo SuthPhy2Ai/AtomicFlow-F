@@ -7,7 +7,7 @@ name = "atomicflow-f"
 version = "1.0.0"
 description = "AtomicFlow-F (V5.3c): Quotient-Manifold Riemannian Flow with Conservative Energy & Force (E+F) Trunk for Crystal Relaxation, Discovery, and Anharmonic Phonons"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 requires-python = ">=3.10"
 authors = [
     {name = "Tianhao Su", email = "thsu0407@gmail.com"},
@@ -25,8 +25,30 @@ dependencies = [
     "pymatgen>=2024.8.9",
     "pandas>=2.2.0",
     "PyYAML>=6.0",
-    "spglib",
+    "spglib>=2.5.0",
     "moyopy>=0.22.0",
+]
+
+[project.optional-dependencies]
+train = [
+    "lmdb>=1.5.0",
+    "lz4>=4.3.0",
+    "msgpack>=1.0.0",
+    "pyarrow>=15.0.0",
+    "matscipy>=1.0.0",
+    "torch-geometric>=2.6.0",
+    "pytest>=8.0.0",
+]
+eval = [
+    "matbench-discovery>=1.4.0",
+    "phono3py>=3.30.0",
+    "kemio>=0.1.0",
+]
+fast = [
+    "openequivariance",
+]
+dev = [
+    "pytest>=8.0.0",
 ]
 
 [project.urls]
@@ -39,4 +61,5 @@ include = ["prophet_flow*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".", "third_party/prophet", "scripts"]
 addopts = "-q"

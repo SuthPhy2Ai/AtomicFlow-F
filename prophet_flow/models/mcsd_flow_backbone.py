@@ -30,6 +30,7 @@ from prophet.model import (
     TPConvolution,
     bessel_basis,
     polynomial_cutoff,
+    resolve_use_kernel,
     scatter,
 )
 
@@ -481,9 +482,7 @@ class ProphetFlowModel(nn.Module):
         fp32_sh_and_step: bool = False,
     ) -> None:
         super().__init__()
-        if use_kernel is None:
-            use_kernel = torch.cuda.is_available()
-        self.use_kernel = bool(use_kernel)
+        self.use_kernel = resolve_use_kernel(use_kernel)
         self.n_species = int(n_species)
         self.lmax = int(lmax)
         self.n_layers = int(n_layers)
@@ -749,10 +748,7 @@ class ProphetFlowModel(nn.Module):
         atomic_nums = [int(z) for z in cfg["atomic_numbers"]]
         atom_energies = [float(cfg["atom_energies"][str(z)]) for z in atomic_nums]
 
-        if device is not None and torch.device(device).type != "cuda":
-            use_kernel = False
-        elif use_kernel is None:
-            use_kernel = torch.cuda.is_available()
+        use_kernel = resolve_use_kernel(use_kernel, device=device)
 
         model = cls(
             n_species=len(atomic_nums),

@@ -38,6 +38,7 @@ from prophet.model import (
     ScalarMLP,
     bessel_basis,
     polynomial_cutoff,
+    resolve_use_kernel,
     scatter,
 )
 
@@ -763,7 +764,7 @@ class V30MicroRefinerModel(nn.Module):
         self.radial_polynomial_p = float(radial_polynomial_p)
         self.model_name = str(model_name)
         self.cond_dim = int(cond_dim)
-        self.use_kernel = bool(use_kernel and torch.cuda.is_available())
+        self.use_kernel = resolve_use_kernel(use_kernel)
         self.max_disp_A = float(max_disp_A)
         self.max_strain = float(max_strain)
         self.enable_edge_spring = bool(enable_edge_spring)

@@ -83,7 +83,9 @@ See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, cr
 ```bash
 git clone https://github.com/SuthPhy2Ai/AtomicFlow-F.git
 cd AtomicFlow-F
-pip install -r requirements.txt && pip install --no-deps -e .
+pip install -r requirements.txt && pip install --no-deps --no-build-isolation -e .
+# Optional (recommended on NVIDIA GPUs for ~3-5x faster fused equivariant kernels):
+# pip install openequivariance
 ```
 
 Place `autonomous_champion.pt` (238 MB) into `./checkpoints/`.
@@ -121,7 +123,7 @@ from prophet_flow.calculator import AtomicFlowCalculator
 
 atoms = bulk("Si", "diamond", a=5.43)
 atoms.calc = AtomicFlowCalculator(
-    checkpoint="./checkpoints/autonomous_champion.pt",
+    checkpoint_path="./checkpoints/autonomous_champion.pt",
     device="cuda:0",
 )
 
@@ -158,11 +160,11 @@ For official `matbench-discovery` PhononDB-103 force-set generation (`0.03 Å` d
 All training modules (`prophet_flow/losses/`, `prophet_flow/data/`), YAML configs (`configs/v53_*.yaml`), calibration scripts, DDP trainers, and unit tests are included for full reproduction of the progressive decoupled cascade (**L0 → L1a → L1b → L1c → L2 → L3 → L4**):
 
 ```bash
-# Install additional training dependencies
-pip install lmdb torch-geometric pytest
+# Install additional training & test dependencies
+pip install lmdb lz4 msgpack pyarrow matscipy torch-geometric pytest
 
 # 1. Verify offline physics, loss & firewall unit tests
-PYTHONPATH=.:third_party/prophet:scripts pytest -q tests/
+pytest -q tests/
 
 # 2. Run a 4-step end-to-end multi-GPU smoke test across all stages
 SMOKE=1 NGPU=2 bash scripts/train_atomicflow_f.sh

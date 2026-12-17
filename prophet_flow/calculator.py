@@ -152,15 +152,25 @@ class AtomicFlowCalculator(Calculator):
 
     def __init__(
         self,
-        checkpoint_path: str | Path,
+        checkpoint_path: str | Path | None = None,
         device: str = "cuda",
         use_kernel: bool | None = None,
         enable_dft_corrector: bool = False,
         require_locked_sha256: bool = True,
         max_edges_per_subbatch: int = _DEFAULT_MAX_EDGES_PER_SUBBATCH,
+        *,
+        checkpoint: str | Path | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
+        if checkpoint_path is None:
+            checkpoint_path = checkpoint
+        elif checkpoint is not None and str(checkpoint_path) != str(checkpoint):
+            raise ValueError("Pass only one of `checkpoint_path` or `checkpoint` (not conflicting values).")
+        if checkpoint_path is None:
+            raise TypeError("AtomicFlowCalculator() missing required argument: 'checkpoint_path'")
+
+        from prophet.model import resolve_use_kernel
         from prophet_flow.eval.zero_teacher_firewall import (
             V50_EXACT_TEACHER_PARAM_CEILING,
             ZeroTeacherFirewall,
@@ -191,12 +201,7 @@ class AtomicFlowCalculator(Calculator):
             req_dev = torch.device(f"cuda:{torch.cuda.current_device()}")
         self.device = req_dev
 
-        on_nvidia_cuda = (
-            self.device.type == "cuda"
-            and torch.cuda.is_available()
-            and getattr(torch.version, "hip", None) is None
-        )
-        self.use_kernel = bool(on_nvidia_cuda if use_kernel is None else (use_kernel and on_nvidia_cuda))
+        self.use_kernel = resolve_use_kernel(use_kernel, device=self.device)
         self.enable_dft_corrector = False
         self.require_locked_sha256 = bool(require_locked_sha256)
         self.max_edges_per_subbatch = int(max_edges_per_subbatch)

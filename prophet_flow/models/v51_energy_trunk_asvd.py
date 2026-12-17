@@ -40,6 +40,7 @@ from prophet.model import (
     ScalarMLP,
     bessel_basis,
     polynomial_cutoff,
+    resolve_use_kernel,
     scatter,
 )
 from prophet_flow.eval.zero_teacher_firewall import (
@@ -448,9 +449,7 @@ class V51StatePure10LPES(nn.Module):
             meta.update(dict(arch_metadata))
         self.arch_metadata = meta
 
-        if use_kernel is None:
-            use_kernel = torch.cuda.is_available()
-        self.use_kernel = bool(use_kernel)
+        self.use_kernel = resolve_use_kernel(use_kernel)
         self.enable_direct_fs_head = bool(enable_direct_fs_head)
 
         self.atomic_numbers = [int(z) for z in meta["atomic_numbers"]]
@@ -1749,11 +1748,7 @@ class V51AutonomousEnergyFirstCascade(nn.Module):
             if dev_obj.index is None:
                 dev_obj = torch.device("cuda", torch.cuda.current_device())
             torch.cuda.set_device(dev_obj)
-        eff_kernel = bool(
-            (dev_obj.type == "cuda" and torch.cuda.is_available())
-            if use_kernel is None
-            else (use_kernel and dev_obj.type == "cuda" and torch.cuda.is_available())
-        )
+        eff_kernel = resolve_use_kernel(use_kernel, device=dev_obj)
 
         payload = (
             torch.load(bundle_or_path, map_location="cpu", weights_only=False)
@@ -1908,7 +1903,7 @@ def build_v51_cascade_from_healed_energy_and_flow_anchors(
         if dev_obj.index is None:
             dev_obj = torch.device("cuda", torch.cuda.current_device())
         torch.cuda.set_device(dev_obj)
-    eff_kernel = bool(use_kernel and dev_obj.type == "cuda" and torch.cuda.is_available())
+    eff_kernel = resolve_use_kernel(use_kernel, device=dev_obj)
 
     pes_ck = torch.load(healed_pes_ckpt_path, map_location="cpu", weights_only=False)
     meta = dict(pes_ck["arch_metadata"])
