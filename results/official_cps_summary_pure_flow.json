@@ -9,7 +9,7 @@
   "autograd_passes_at_wbm_relaxation": 0,
   "unique_params": 62248732,
   "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
-  "official_eval_env": "matbench-discovery 1.4.0 / pymatgen 2026.12.15 / moyopy 0.22.0",
+  "official_eval_env": "matbench-discovery 1.4.0 / pymatgen 2026.12.15 / moyopy 0.22.0 / phono3py 3.30.0",
   "n_wbm_structures": 256963,
   "n_phonondb_structures": 103,
   "formula": "CPS = 0.5 * F1 + 0.1 * RMSD_AUC + 0.4 * (1 - kappa_SRME / 2)",
@@ -30,12 +30,5 @@
     "CPS_unique_prototypes_exact": 0.917733,
     "CPS_unique_prototypes_yaml_rounded": 0.91763,
     "CPS_full_test_set_exact": 0.908188
-  },
-  "live_leaderboard_ranks_vs_83_official_models_e9db784": {
-    "CPS_unique_prototypes": "#11 / 72",
-    "CPS_full_test_set": "#12 / 72",
-    "PhononDB103_kappa_SRME": "#4 / 72",
-    "Discovery_F1_unique": "#16 / 83",
-    "Discovery_F1_full": "#15 / 83"
   }
 }
