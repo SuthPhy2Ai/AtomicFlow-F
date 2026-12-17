@@ -1,4 +1,4 @@
-"""AtomicFlow evaluation utilities."""
+"""Prophet-Flow Data Pipeline: Zero-Leakage Firewall, Inverse Climbing, GPU FIRE2.0, and LMDB."""
 
 from .batched_prophet_fire import (
     BatchedProphetEvaluator,
@@ -9,6 +9,42 @@ from .batched_prophet_fire import (
     stress_voigt_inf_gpa,
     sym_matrix_exp,
 )
+from .clustered_sampler import (
+    BUCKET_NAMES,
+    CompositionClusteredBatchSampler,
+    CurriculumStepState,
+    MixedRegimeCurriculum,
+    climb_mode_to_bucket,
+)
+from .inverse_climbing import (
+    CLIMB_MODE_NAMES,
+    CLIMB_NAME_TO_ID,
+    ClimbedCrystalSample,
+    InversePhysicalClimber,
+    compute_quartic_core_guard,
+    enforce_hard_core_guard,
+    min_covalent_distance_ratio,
+)
+from .leakage_firewall import (
+    PolymorphBasinRegistry,
+    WBMLeakageFirewall,
+    compute_composition_id,
+    compute_moyo_prototype,
+    compute_reduced_formula,
+    endpoint_hungarian_rmsd_and_strain,
+    parse_formula_string,
+    split_by_composition,
+)
+from .trajectory_lmdb import (
+    MultiLMDBTrajectoryDataset,
+    TrajectoryLMDBDataset,
+    build_trajectory_dataset,
+    TrajectoryLMDBWriter,
+    collate_prophet_flow,
+    curate_and_pack_trajectory_record,
+    subsample_trajectory_arclength,
+    unpack_lmdb_bytes,
+)
 
 __all__ = [
     "BatchedProphetEvaluator",
@@ -18,4 +54,32 @@ __all__ = [
     "left_polar_align_cell",
     "stress_voigt_inf_gpa",
     "sym_matrix_exp",
+    "BUCKET_NAMES",
+    "CompositionClusteredBatchSampler",
+    "CurriculumStepState",
+    "MixedRegimeCurriculum",
+    "climb_mode_to_bucket",
+    "CLIMB_MODE_NAMES",
+    "CLIMB_NAME_TO_ID",
+    "ClimbedCrystalSample",
+    "InversePhysicalClimber",
+    "compute_quartic_core_guard",
+    "enforce_hard_core_guard",
+    "min_covalent_distance_ratio",
+    "PolymorphBasinRegistry",
+    "WBMLeakageFirewall",
+    "compute_composition_id",
+    "compute_moyo_prototype",
+    "compute_reduced_formula",
+    "endpoint_hungarian_rmsd_and_strain",
+    "parse_formula_string",
+    "split_by_composition",
+    "MultiLMDBTrajectoryDataset",
+    "TrajectoryLMDBDataset",
+    "build_trajectory_dataset",
+    "TrajectoryLMDBWriter",
+    "collate_prophet_flow",
+    "curate_and_pack_trajectory_record",
+    "subsample_trajectory_arclength",
+    "unpack_lmdb_bytes",
 ]

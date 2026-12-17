@@ -16,7 +16,12 @@ pandas>=2.2.0
 spglib>=2.5.0
 moyopy>=0.22.0
 
-# Official Matbench Discovery Evaluation (GeoOpt / PhononDB-103)
+# Optional: Official Matbench Discovery (>= 1.4.0) Evaluation
 # matbench-discovery>=1.4.0
 # phono3py>=3.30.0
 # kemio>=0.1.0
+
+# Optional: End-to-End Training & Unit Tests
+# lmdb>=1.5.0
+# torch-geometric>=2.6.0
+# pytest>=8.0.0

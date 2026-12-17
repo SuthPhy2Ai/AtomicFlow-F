@@ -1,0 +1,305 @@
+experiment_name: v53_top10_anharmonic_k3_flagship
+seed: 5300
+
+paths:
+  prophet_checkpoint: ./checkpoints/prophet-oame-mbd.pt
+  base_trunk_checkpoint: ./model_vault/v2.7_cycle02/champion.pt
+  macro_lora_checkpoint: ./model_vault/v3.6_duallora_58m_cycle01/champion_macro_lora.pt
+  micro_v40_checkpoint: ./model_vault/v4.1_riemannian_p3_58m_cycle01/champion.pt
+  v52_l1_healed_pes_ckpt: ./data_store/runs_v52_anharmonic/L1_v52_anharmonic_pes_8k/l1_healed_10l_pes.pt
+  v52_autonomous_bundle: ./model_vault/v5.2_anharmonic_flagship_cycle01/autonomous_champion.pt
+  phonondb103_exclude_json: ./model_vault/v5.2_anharmonic_flagship_cycle01/official_phonondb103_cps_summary.json
+  calib_dir: ./data_store/v50_autonomous_calib
+  train_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_train_combined
+  train_lmdb_dirs:
+    - ./data_store/tier2_hard_regime/lmdb_train_combined
+    - ./data_store/exp_dft_tail_splicing/lmdb_train_spliced
+    - ./data_store/omat24_spliced/lmdb_train_omat24_spliced
+    - ./data_store/full_mpa_static_base/lmdb_static_train
+    - ./data_store/omat24_spliced/lmdb_static_salex_train
+    - ./data_store/v27_multi_transmute/lmdb_train_multi_transmute
+    - ./data_store/v40_p3_multi_transmute_extra40k/lmdb_train_multi_transmute
+  val_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_val_combined
+  output_dir: ./data_store/runs_v53_top10
+
+model:
+  use_kernel: true
+  # boost_v53: reinvests +244,736 of V5.2's 288,228 unused margin into Micro FFN-hot, Ada(lam/secant), & mix_scalars
+  # Exact verified unique params: 62,252,572 < 62,296,064 (+43,492 safety margin, 312 shared trunk ptrs!)
+  flow_rank_config:
+    tap_layers: [0, 2, 4, 6, 7, 8]
+    hotspot_tap_indices: [1, 4]
+    macro_r_o3: 20
+    macro_r_rad_mid: 24
+    macro_r_ffn_cold: 36
+    macro_r_ffn_hot: 64
+    macro_r_rad_cold: 40
+    macro_r_rad_hot: 56
+    micro_r_o3: 24
+    micro_r_rad_mid: 28
+    micro_r_ffn_cold: 32
+    micro_r_ffn_hot: 72
+    micro_r_rad_cold: 48
+    micro_r_rad_hot: 64
+    micro_r_mix_scalars: 40
+    micro_r_ada: 40
+
+l1_v53:
+  max_steps: 10000
+  warmup_steps: 250
+  cooldown_start_step: 6000
+  lr_asvd: 3.5e-5
+  lr_dense: 3.5e-6
+  lr_dir_head: 1.2e-4
+  min_lr_ratio: 0.05
+  ema_decay: 0.9965
+  mptrj_prob: 0.40
+  mptrj_max_fmax: 0.40
+  mptrj_max_stress_kbar: 35.0
+  energy_huber_beta: 0.0012
+  energy_pair_diff_weight: 1.60
+  energy_bias_anchor: 2.50
+  overbind_penalty_weight: 0.45
+  quintet_max_crystals: 4
+  quintet_max_atoms: 112
+  rattle_amp_range: [0.020, 0.040]
+  voigt_strain_range: [0.0020, 0.0065]
+  voigt_prob: 0.25
+  localized_prob: 0.55
+  priority_weight: 3.0
+  priority_max_fraction: 0.65
+  priority_loss_weight: 1.65
+  w_stress_cons: 0.25
+  w_stress_eq0: 0.30
+  w_fc2: 0.35
+  w_fc3: 0.35
+  w_fc4: 0.12
+  w_work: 1.50
+  w_eq0: 0.30
+  pcgrad_curv_cap: 0.55
+  gate_max_val2000_eq_meV: 1.25
+  gate_max_abs_bias_meV: 0.20
+  gate_max_side_e_meV: 2.75
+  gate_max_f_ph_meV_A: 16.0
+  gate_max_k_srme_proxy: 0.060
+  gate_min_f1_gap: -0.005
+
+l3_macro_data:
+  batch_size_per_gpu: 40
+  num_workers: 0
+  persistent_workers: false
+  basins_per_comp: 2
+  views_per_basin: 2
+  polymorph_oversample_prob: 0.55
+  ridge_injection_prob: 0.10
+  one_step_prob: 0.72
+  ridge_prob: 0.06
+  fixed_point_prob_dataset: 0.0
+  heavy_tail_shear_prob: 0.45
+  sublattice_shock_prob: 0.62
+  multi_sublattice_prob: 0.58
+  static_alpha_core: 0.66
+  mixed_curriculum:
+    enable: true
+    phase1_start_weights: [0.18, 0.34, 0.12, 0.36, 0.0]
+    phase1_end_weights:   [0.18, 0.34, 0.12, 0.36, 0.0]
+    phase2_weights:       [0.18, 0.34, 0.12, 0.36, 0.0]
+    phase3_weights:       [0.16, 0.34, 0.12, 0.38, 0.0]
+    phase1_1step_range: [0.72, 0.72]
+    phase2_1step_range: [0.72, 0.72]
+    phase3_1step_prob: 0.72
+    phase3_ramp_fraction: 0.0
+
+l3_macro_losses:
+  lambda_coord: 1.0
+  lambda_lattice: 9.0
+  huber_delta_x: 0.018
+  huber_delta_l: 0.008
+  gamma_tail_x: 2.5
+  lattice_mse_scale: 10.0
+  asym_bond_weight: 0.35
+  asym_eos_weight: 1.50
+  asym_comp_ratio: 6.0
+  asym_pauli_quad: 25.0
+  asym_eos_comp_ratio: 4.0
+  bond_cutoff: 3.6
+  reentrant_rollout_prob: 0.35
+  sigma_tube: 0.008
+  tube_min_d: 0.25
+  alpha_core: 0.66
+  idemp_prob: 0.10
+  idemp_weight: 0.55
+  shortcut_weight: 0.45
+  shortcut_batch_ratio: 0.25
+  rollout_2step_weight: 1.25
+  rollout_batch_ratio: 0.75
+  rollout_include_pauli: true
+  unroll_2step_prob: 0.25
+  dft_chord_deadzone_x: 0.0
+  dft_chord_deadzone_l: 0.0
+  prophet_chord_deadzone_x: 0.0010
+  prophet_chord_deadzone_l: 0.0004
+  prophet_force_tube_gain: 0.15
+  idemp_force_sigma_eV_A: 0.015
+  idemp_stress_sigma_gpa: 0.15
+  hard_element_boost: 0.35
+  high_strain_boost: 0.25
+  high_strain_thresh: 0.08
+  aux_e_weight: 0.02
+  w_vel_kd_start: 2.5
+  w_vel_kd_end: 0.4
+  vel_kd_huber_delta: 0.015
+  vel_kd_strain_scale: 10.0
+  enable_macro_aux: true
+  macro_repa_early_pair: [2, 4]
+  macro_repa_late_pair: [4, 8]
+  macro_thermo_subbatch_fraction: 0.45
+  macro_w_repa: 0.12
+  macro_w_basin: 0.04
+  macro_w_disp: 0.04
+  macro_w_thermo_1st: 0.55
+  macro_w_thermo_2nd: 0.12
+  macro_w_force_zero_1st: 1.20
+  macro_thermo_2step_prob: 0.70
+  macro_unroll_2step_thermo_prob: 0.25
+  macro_deadzone_f: 0.004
+  macro_deadzone_s_gpa: 0.04
+  macro_deadzone_f_dft: 0.008
+  macro_deadzone_s_dft_gpa: 0.15
+
+l3_macro_optim:
+  max_steps: 6000
+  warmup_steps: 150
+  cooldown_start_step: 3900
+  lr_lora: 7.5e-5
+  lr_heads: 2.8e-5
+  lr_aux: 2.8e-5
+  min_lr_ratio: 0.05
+  ema_decay: 0.9965
+  swa_every: 100
+  bf16: true
+  gate_max_k2_rmsd_A: 0.0568
+
+data:
+  batch_size_per_gpu: 40
+  num_workers: 0
+  persistent_workers: false
+  basins_per_comp: 2
+  views_per_basin: 2
+  polymorph_oversample_prob: 0.55
+  ridge_injection_prob: 0.10
+  one_step_prob: 1.0
+  ridge_prob: 0.06
+  fixed_point_prob_dataset: 0.0
+  heavy_tail_shear_prob: 0.45
+  sublattice_shock_prob: 0.62
+  multi_sublattice_prob: 0.58
+  static_alpha_core: 0.66
+  mixed_curriculum:
+    enable: true
+    phase1_start_weights: [0.18, 0.34, 0.12, 0.36, 0.0]
+    phase1_end_weights:   [0.18, 0.34, 0.12, 0.36, 0.0]
+    phase2_weights:       [0.18, 0.34, 0.12, 0.36, 0.0]
+    phase3_weights:       [0.16, 0.34, 0.12, 0.38, 0.0]
+    phase1_1step_range: [1.0, 1.0]
+    phase2_1step_range: [1.0, 1.0]
+    phase3_1step_prob: 1.0
+    phase3_ramp_fraction: 0.0
+
+losses:
+  enable_ellipsoid_stiffness_loss: false
+  enable_warped_pullback: true
+  eta_aniso_s1: 0.45
+  eta_aniso_s2: 1.00
+  eta_aniso_l_s1: 0.45
+  eta_aniso_l_s2: 1.00
+  aniso_clip_max: 4.0
+  aniso_iso_mix: 0.35
+  aniso_max_e_weight: 5.0
+  aniso_energy_scale_meV: 15.0
+  aniso_diag_damping: 0.01
+  aniso_min_eig_ratio: 0.15
+  fs_step1_weight: 0.50
+  fs_step2_weight: 0.50
+  step1_weight: 0.45
+  step2_weight: 1.00
+  unroll_fmid_prob: 0.40
+  enable_step2_repa: true
+  aux_e_weight: 0.02
+  lambda_coord: 1.0
+  lambda_lattice: 11.0
+  huber_delta_x: 0.012
+  huber_delta_l: 0.006
+  dft_chord_deadzone_x: 0.016
+  dft_chord_deadzone_l: 0.006
+  prophet_chord_deadzone_x: 0.0005
+  prophet_chord_deadzone_l: 0.0002
+  prophet_force_tube_gain: 0.15
+  idemp_prob: 0.10
+  idemp_weight: 0.55
+  idemp_force_sigma_eV_A: 0.012
+  idemp_stress_sigma_gpa: 0.10
+  asym_bond_weight: 0.35
+  asym_eos_weight: 1.60
+  asym_comp_ratio: 6.0
+  asym_pauli_quad: 25.0
+  asym_eos_comp_ratio: 4.0
+  hard_element_boost: 0.40
+  high_strain_boost: 0.30
+  high_strain_thresh: 0.015
+  w_repa: 0.10
+  w_basin: 0.03
+  w_disp: 0.0
+  w_force_distill: 0.32
+  w_stress_distill: 0.10
+  w_thermo_1st: 1.25
+  w_thermo_2nd: 0.25
+  w_force_zero_1st: 3.80
+  focal_beta_f: 3.5
+  unmask_dft_2nd_order: true
+  force_distill_fraction: 0.65
+  thermo_subbatch_fraction: 0.85
+  unroll_fmid_thermo_prob: 0.30
+  max_2nd_order_fraction: 0.40
+  deadzone_f: 0.003
+  deadzone_s_gpa: 0.03
+  deadzone_f_dft: 0.008
+  deadzone_s_dft_gpa: 0.12
+  distill_deadzone_f_dft: 0.0
+  distill_deadzone_s_dft_gpa: 0.0
+  distill_focal_beta_f: 2.0
+  force_huber_delta: 0.010
+  force_cos_weight: 0.25
+  max_force_clip_eV_A: 2.0
+  max_stress_clip_gpa: 15.0
+  tau_e: 0.010
+  m0_floor: 0.0005
+  enable_repa: true
+  enable_basin: true
+  enable_disp: false
+  enable_force_distill: true
+  enable_thermo_1st: true
+  enable_thermo_2nd: true
+  # V5.3 Pure-Flow K_micro = 3 Unrolled Terminal Polish (`lam = 1/3 -> 1/2 -> 1.0`, 0 FIRE!)
+  enable_k3_terminal_unroll: true
+  k3_subbatch_fraction: 0.50
+  k3_step2_weight: 0.35
+  k3_step3_weight: 0.70
+  k3_lattice_weight: 14.0
+  k3_thermo_weight: 0.55
+
+optim:
+  max_steps: 10000
+  warmup_steps: 200
+  cooldown_start_step: 6500
+  lr_lora: 4.5e-5
+  lr_heads: 3.0e-5
+  lr_aux: 2.2e-5
+  min_lr_ratio: 0.05
+  ema_decay: 0.9975
+  bf16: true
+  val_every: 1000
+  log_every: 50
+  gate_max_rmsd_A: 0.0538
+  gate_max_e_rel_meV: 1.55
+  gate_min_moyo_1e2: 0.1800

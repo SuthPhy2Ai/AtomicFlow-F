@@ -59,7 +59,24 @@ $$
 
 ---
 
-## Quickstart
+## Datasets & Zero-Leakage Provenance
+
+**Upstream Teacher Lineage**: The shared 10-layer trunk initializes from the public [Prophet-OAME-MBD](https://github.com/kairos-materials/prophet) backbone (pretrained on `MPtrj`, `OMat24`, `sAlex`, and WBM-filtered `ELEMENTA`).
+
+**Student Training Corpus**: Across all **8 curated disk training pools** (`1,072,352` active records after runtime leakage filtering), folding every multi-view perturbation, trajectory snapshot, and multi-element transmutation back to its unique DFT parent ID yields **725,317 unique public DFT parent crystals** (**126,508** Materials Project + **598,809** Alexandria/sAlex):
+
+| Pool Category | Pools | Active Records | Unique Parent Crystals | Role |
+| :--- | :---: | ---: | ---: | :--- |
+| **Offline Teacher Trajectories** | 5 LMDBs | 208,788 | 136,776 | Inverse-climbing, OMat24-spliced, DFT tail & transmuted trajectories |
+| **Static DFT Equilibria** | 2 LMDBs | 703,614 | 703,614 | MP + Alexandria / sAlex equilibrium anchors (online strain/sublattice noise) |
+| **L1 MPtrj DFT Calibration Pool** | 1 `.pt` | 159,950 *(102,449 near-eq)* | 76,943 *(61,754 near-eq)* | L1 5-point supercell anharmonic `E + F` PES training |
+| **Deduplicated 8-Pool Union** | **8 Pools** | **1,072,352** | **725,317** | **0 WBM prototype hits; 115 runtime exclusions (65 LMDB + 50 MPtrj)** |
+
+See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, cross-database deduplication bounds, LMDB binary schema, triple zero-leakage audit (`prophet_flow/data/leakage_firewall.py`), and data preparation commands.
+
+---
+
+## Inference & Evaluation Quickstart
 
 ### Installation
 
@@ -69,9 +86,26 @@ cd AtomicFlow-F
 pip install -r requirements.txt && pip install --no-deps -e .
 ```
 
-Place `autonomous_champion.pt` (238 MB) in `./checkpoints/`.
+Place `autonomous_champion.pt` (238 MB) into `./checkpoints/`.
 
-### 1. Single-Crystal Demo (Primary 6-Step Pure Flow + Conservative E/F)
+### 1. General-Purpose Crystal Inference CLI (Single File or Directory)
+
+```bash
+# Pure 6-step force-free flow relaxation + energy readout on any CIF / VASP / extxyz or folder
+python scripts/infer_crystals.py \
+  --checkpoint ./checkpoints/autonomous_champion.pt \
+  --input ./my_cifs/ \
+  --output-dir ./infer_out \
+  --batch-size 32 --save-cifs
+
+# Also compute exact conservative forces (-dE/dr) and virial stress on relaxed crystals
+python scripts/infer_crystals.py \
+  --checkpoint ./checkpoints/autonomous_champion.pt \
+  --input ./my_crystal.cif \
+  --output-dir ./infer_out --conservative-forces
+```
+
+For an instant zero-input test on rattled diamond Si:
 
 ```bash
 python scripts/run_single_crystal_demo.py \
@@ -99,7 +133,7 @@ stress_voigt = atoms.get_stress()
 ### 3. Official Matbench Discovery (>= 1.4.0) Evaluation
 
 ```bash
-# Step 1: Run pure 6-step flow inference on all 256,963 WBM crystals (0 FIRE steps, 0 Teacher)
+# Step 1: Full 256,963 WBM pure 6-step flow inference (0 FIRE steps, 0 Teacher)
 PYTHONPATH=.:third_party/prophet python scripts/eval_wbm_autonomous.py \
   --mode autonomous \
   --autonomous-bundle ./checkpoints/autonomous_champion.pt \
@@ -115,7 +149,29 @@ python scripts/score_official_mbd.py \
   --output-dir ./official_scores_out
 ```
 
-For PhononDB-103 force-set generation under the official `matbench-discovery` runner (`0.03 Å` displacement, `phono3py >= 3.30.0`), pair [`prophet_flow/calculator.py`](prophet_flow/calculator.py) with [`scripts/atomicflow_phonon_adapter.py`](scripts/atomicflow_phonon_adapter.py).
+For official `matbench-discovery` PhononDB-103 force-set generation (`0.03 Å` displacement, `phono3py >= 3.30.0`), pair [`prophet_flow/calculator.py`](prophet_flow/calculator.py) with [`scripts/atomicflow_phonon_adapter.py`](scripts/atomicflow_phonon_adapter.py).
+
+---
+
+## Reproducing Training (End-to-End Pipeline)
+
+All training modules (`prophet_flow/losses/`, `prophet_flow/data/`), YAML configs (`configs/v53_*.yaml`), calibration scripts, DDP trainers, and unit tests are included for full reproduction of the progressive decoupled cascade (**L0 → L1a → L1b → L1c → L2 → L3 → L4**):
+
+```bash
+# Install additional training dependencies
+pip install lmdb torch-geometric pytest
+
+# 1. Verify offline physics, loss & firewall unit tests
+PYTHONPATH=.:third_party/prophet:scripts pytest -q tests/
+
+# 2. Run a 4-step end-to-end multi-GPU smoke test across all stages
+SMOKE=1 NGPU=2 bash scripts/train_atomicflow_f.sh
+
+# 3. Full production training (2 GPUs)
+NGPU=2 bash scripts/train_atomicflow_f.sh
+```
+
+See [`docs/TRAINING.md`](docs/TRAINING.md) for stage-by-stage objectives, hyperparameter configs (`configs/v53_l1a_suite.yaml`, `v53_l1b_suite.yaml`, `v53_l1c_suite.yaml`, `v53c_l3_l4_suite.yaml`), VRAM/compute budgets, and single-stage launch options.
 
 ---
 
@@ -139,17 +195,26 @@ Details and reproduction scripts are isolated under [`scripts/optional_discussio
 
 ```text
 AtomicFlow-F/
-├── prophet_flow/                  # Core O(3) flow models, ASE AtomicFlowCalculator, ZeroTeacherFirewall
+├── configs/                       # Complete L1a / L1b / L1c / L3 / L4 training YAML configs
+├── docs/
+│   ├── DATASETS.md                # Full 8-pool dataset provenance, schema & triple zero-leakage audit
+│   ├── TRAINING.md                # End-to-end L0 -> L4 training reproduction guide
+│   └── matbench_discovery_leaderboard.html
+├── prophet_flow/                  # Complete models, losses, data/firewall, manifold, ASE calculator
 ├── third_party/prophet/           # Minimal MIT-licensed equivariant primitives
 ├── scripts/
-│   ├── run_single_crystal_demo.py # End-to-end 6-step flow + conservative E/F demo
+│   ├── infer_crystals.py          # General-purpose single/batch CIF/VASP/extxyz inference CLI
+│   ├── run_single_crystal_demo.py # Zero-input rattled-Si quick demo
 │   ├── eval_wbm_autonomous.py     # Full 256,963 WBM pure 0-FIRE inference
-│   ├── score_official_mbd.py      # Official matbench-discovery >= 1.4.0 scorer (Discovery/GeoOpt/Phonons/CPS)
+│   ├── score_official_mbd.py      # Official matbench-discovery >= 1.4.0 scorer
 │   ├── atomicflow_phonon_adapter.py
-│   ├── eval_phonondb103_autonomous.py
+│   ├── train_atomicflow_f.sh      # End-to-end L0 -> L4 training launcher (with SMOKE=1)
+│   ├── 62_prepare_v50_mptrj_calibration.py
+│   ├── 68_v51_layerwise_calib_and_probe.py
+│   ├── 73_train_v53c_cascade.py   # Unified DDP L1/L2/L3/L4 trainer (+ helper modules)
 │   └── optional_discussion/       # Non-primary Flow warm-start + self-PES FIRE discussion
-├── results/                       # Audited official JSON summaries
-└── docs/matbench_discovery_leaderboard.html
+├── tests/                         # Offline physics, 5-pt anharmonic loss, ASVD & integrity tests
+└── results/                       # Audited official JSON summaries
 ```
 
 ---

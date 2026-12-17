@@ -22,10 +22,8 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import torch
 
-import os
-
 EV_PER_A3_TO_GPA = 160.21766208
-DEFAULT_PROPHET_CKPT = os.environ.get("PROPHET_CKPT_PATH", "checkpoints/prophet-oame-mbd.pt")
+DEFAULT_PROPHET_CKPT = "checkpoints/prophet-oame-mbd.pt"
 
 
 def sym_matrix_exp(sym_mat: torch.Tensor) -> torch.Tensor:
