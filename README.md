@@ -2,11 +2,11 @@
 
 **Quotient-Manifold Riemannian Flow with a Conservative Energy & Force (E + F) Trunk**
 
-[![Model](https://img.shields.io/badge/Model-V5.3c%20(E%20%2B%20F)-2563eb)](#architecture)
-[![Parameters](https://img.shields.io/badge/Params-62.25M%20(0%20Teacher)-10b981)](#architecture)
-[![Primary CPS](https://img.shields.io/badge/Pure%20Flow%20CPS-0.9177%20(%2311%2F72)-059669)](#matbench-discovery-results)
-[![Phonons](https://img.shields.io/badge/PhononDB--103%20%CE%BA_SRME-0.0876%20(%234%2F72)-f59e0b)](#matbench-discovery-results)
-[![License](https://img.shields.io/badge/License-MIT%20%2F%20CC--BY--4.0-64748b)](#authors--license)
+[![Model](https://img.shields.io/static/v1?label=Model&message=V5.3c%20E%2BF&color=2563eb)](#architecture)
+[![Parameters](https://img.shields.io/static/v1?label=Params&message=62.25M%20%7C%200%20Teacher&color=10b981)](#architecture)
+[![Primary CPS](https://img.shields.io/static/v1?label=Pure%20Flow%20CPS&message=0.9177%20%28%2311%2F72%29&color=059669)](#matbench-discovery-results)
+[![Phonons](https://img.shields.io/static/v1?label=PhononDB-103%20%CE%BA_SRME&message=0.0876%20%28%234%2F72%29&color=f59e0b)](#matbench-discovery-results)
+[![License](https://img.shields.io/static/v1?label=License&message=MIT%20%2F%20CC-BY-4.0&color=64748b)](#authors--license)
 
 **AtomicFlow-F** is the unified **Energy + Conservative Force** release of **AtomicFlow** (standard V5.3c checkpoint, 62.25M deduplicated parameters, 100% zero teacher at inference). A single locked 10-layer O(3)-equivariant `Seq-ASVD` potential energy surface (PES) trunk is shared zero-copy with two lightweight geometric flow adapters:
 
@@ -35,7 +35,7 @@ Evaluated using the official `matbench-discovery` v1.4.0 pipeline (`pymatgen 202
 | **Symmetry Match (Σ = 10⁻² / 10⁻⁵) ↑** | **81.35%** / 45.24% | **81.35%** / 45.24% | #30 / 73 *(10⁻²)* |
 
 $$
-\mathrm{CPS} = 0.5 \cdot F_1 + 0.1 \cdot \mathrm{RMSD\text{-}AUC} + 0.4 \cdot \left(1 - \frac{\kappa_{\mathrm{SRME}}}{2}\right)
+\mathrm{CPS} = 0.5 \cdot F_1 + 0.1 \cdot \text{RMSD-AUC} + 0.4 \cdot \left(1 - \frac{\kappa_{\mathrm{SRME}}}{2}\right)
 $$
 
 - **Beats Iterative MLIPs Without FIRE**: On live Unique Prototypes CPS, pure 6-step AtomicFlow-F (**0.9177**) surpasses iterative MLIPs including DPA-4.1-Air-OAM (0.9171), TACE-OAM-L (0.9137), eSEN-30M-OAM (0.9130), EquFlash (0.9115), and Nequip-OAM-XL (0.9107).
