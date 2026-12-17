@@ -55,7 +55,7 @@ $$
 | **Zero-Teacher Firewall** | `ZeroTeacherFirewall(strict=True)` — 0 teacher weights, 0 teacher calls |
 | **Leakage Audit** | Triple zero-leakage (0% WBM, 0% Val 2000, 0 / 103 PhononDB-103 overlap) |
 | **Locked Trunk SHA-256** | `98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c` |
-| **Checkpoint Digest (16 MB)** | `d2ffbe7e5963fbc38b42fa59b73f556b6a29b139a25b8728f4b5a8a8af8278f6` (238 MB) |
+| **Checkpoint SHA-256 (Full)** | `acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b` (238 MB) |
 
 ---
 
@@ -88,7 +88,14 @@ pip install -r requirements.txt && pip install --no-deps --no-build-isolation -e
 # pip install openequivariance
 ```
 
-Place `autonomous_champion.pt` (238 MB) into `./checkpoints/`.
+Download the standalone `autonomous_champion.pt` (238 MB, CC-BY-4.0) checkpoint from [GitHub Releases (`v1.0.0`)](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases) into `./checkpoints/`:
+
+```bash
+mkdir -p checkpoints
+curl -L -o checkpoints/autonomous_champion.pt \
+  https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/autonomous_champion.pt
+echo "acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b  checkpoints/autonomous_champion.pt" | sha256sum -c -
+```
 
 ### 1. General-Purpose Crystal Inference CLI (Single File or Directory)
 

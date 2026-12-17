@@ -88,3 +88,22 @@ PYTHONPATH=.:third_party/prophet python scripts/62_prepare_v50_mptrj_calibration
 | **WBM Discovery** | 256,963 total / 215,488 unique | `2026-11-19` updated MP2020 `wbm_summary` (`DataFiles.wbm_summary`) |
 | **WBM Geometry Optimization** | 256,963 structures | `wbm_computed_structure_entries` + `moyopy 0.22.0` (`symprec = 1e-2, 1e-5`) |
 | **PhononDB-103 Thermal Conductivity** | 103 crystals (54,551 supercells) | `2024-11-09-phononDB-PBE-103-structures.extxyz` + `noNAC` κ reference |
+
+---
+
+## 6. Upstream Data Sources, Licenses & Redistribution Policy
+
+To respect upstream licensing and keep this repository lightweight, **raw third-party DFT databases are not redistributed in this repository**. Users reproducing full training from scratch should obtain the upstream public datasets directly from their official hosts under the respective licenses listed below:
+
+| Resource | Role in AtomicFlow-F | Official Source | License |
+| :--- | :--- | :--- | :--- |
+| **Materials Project & MPtrj** | Static anchors & L1 DFT calibration (`mp-*` / `mvc-*`) | [materialsproject.org](https://materialsproject.org/) · [MPtrj (Figshare)](https://figshare.com/articles/dataset/Materials_Project_Trjectory_MPtrj_Dataset/23713842) | CC-BY-4.0 |
+| **Alexandria & sAlex** | Static DFT equilibrium anchors (`agm*`) | [alexandria.icams.rub.de](https://alexandria.icams.rub.de/) · [sAlex (Meta FAIR / Hugging Face)](https://huggingface.co/datasets/fairchem/OMat24) | CC-BY-4.0 |
+| **OMat24** | Non-equilibrium rattled trajectory parents (`omat24_spliced`) | [fair-chem / OMat24](https://huggingface.co/datasets/fairchem/OMat24) | CC-BY-4.0 |
+| **Prophet-OAME-MBD** | Upstream 10L backbone initialization & offline training teacher (0 teacher weights/calls at inference) | [kairos-materials/prophet](https://github.com/kairos-materials/prophet) | MIT (code) / CC-BY-4.0 (weights) |
+| **WBM (Matbench Discovery)** | Benchmark evaluation & zero-leakage exclusion only (**never used in training**) | [janosh/matbench-discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 / MIT |
+| **PhononDB-103** | Zero-shot anharmonic thermal conductivity benchmark only (**never used in training**) | [PhononDB (A. Togo)](https://github.com/atztogo/phonondb) · [Matbench Discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 |
+
+> [!NOTE]
+> **Attribution & Provenance**: AtomicFlow-F student training accesses only public `CC-BY-4.0` structures (`MPtrj`, `Alexandria`/`sAlex`, `OMat24`) and never directly accesses or redistributes upstream third-party proprietary or non-commercial DFT archives. All zero-leakage filtering (`prophet_flow/data/leakage_firewall.py`), calibration (`scripts/62_prepare_v50_mptrj_calibration.py`), and multi-stage training code (`scripts/train_atomicflow_f.sh`) are provided in this repository under the MIT License.
+
