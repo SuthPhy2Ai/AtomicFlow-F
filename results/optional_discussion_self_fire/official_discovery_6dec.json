@@ -1,0 +1,53 @@
+{
+  "track": "EFS_G Conservative (AtomicFlow V5.3c Single-Checkpoint Flow Warm-Start + Self-PES FIRE, 0 Teacher, <62.30M)",
+  "is_full_256963_official_eval": true,
+  "is_pure_zero_fire_flow": false,
+  "is_zero_teacher_single_checkpoint": true,
+  "teacher_fire_steps": 0,
+  "bundle": "/data/sutianhao/prophet-flow/model_vault/v5.3c_top10_flagship_cycle01/autonomous_champion.pt",
+  "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
+  "pymatgen_version": "2026.12.15",
+  "energy_decimals": 6,
+  "n_evaluated": 256963,
+  "n_missing": 0,
+  "relaxation_stats": {
+    "fmax_tol_eV_A": 0.02,
+    "max_steps": 100,
+    "mean_steps": 18.105,
+    "median_steps": 15.0,
+    "converged_rate": 0.98718,
+    "diverged_count": 0
+  },
+  "official_discovery_6dec": {
+    "full_test_set": {
+      "F1": 0.9124850899236835,
+      "DAF": 5.431432249007587,
+      "Precision": 0.902297139454458,
+      "Recall": 0.9229057346326837,
+      "Accuracy": 0.9705910967726871,
+      "TP": 39397.0,
+      "FP": 4266.0,
+      "TN": 210009.0,
+      "FN": 3291.0,
+      "MAE": 0.01754739541798172,
+      "RMSE": 0.06719075780743802,
+      "R2": 0.8608748991993682,
+      "missing_preds": 2.0
+    },
+    "unique_prototypes": {
+      "F1": 0.931060606060606,
+      "DAF": 6.079981626539348,
+      "Precision": 0.9255912034945022,
+      "Recall": 0.936595031245237,
+      "Accuracy": 0.9788851351351351,
+      "TP": 30725.0,
+      "FP": 2470.0,
+      "TN": 180213.0,
+      "FN": 2080.0,
+      "MAE": 0.01776876858108108,
+      "RMSE": 0.06748502710067945,
+      "R2": 0.8659220297751848,
+      "missing_preds": 0.0
+    }
+  }
+}

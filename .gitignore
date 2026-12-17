@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Model checkpoints & large benchmark artifacts (hosted on GitHub Releases)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.jsonl.gz
+*.csv.gz
+*.json.gz
+*.extxyz.zip
+/checkpoints/
+/wbm_eval_out/
+/data/
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
+*.swp

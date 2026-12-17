@@ -1,0 +1,28 @@
+{
+  "track": "EFS_G Conservative (AtomicFlow V5.3c Single-Checkpoint Flow Warm-Start + Self-PES FIRE, 0 Teacher)",
+  "is_full_256963_official_eval": true,
+  "is_pure_zero_fire_flow": false,
+  "is_zero_teacher_single_checkpoint": true,
+  "teacher_fire_steps": 0,
+  "moyo_version": "0.22.0",
+  "n_structures": 256963,
+  "symprec=1e-2": {
+    "rmsd_auc": 0.8107084443579595,
+    "n_sym_ops_mae": 1.8328630970217503,
+    "symmetry_decrease": 0.04351599257480649,
+    "symmetry_match": 0.8148799632631936,
+    "symmetry_increase": 0.13403486105003445,
+    "symmetry_lateral": 0.007569183111965536,
+    "n_structures": 256963.0
+  },
+  "rmsd_auc": 0.8107084443579595,
+  "symprec=1e-5": {
+    "rmsd_auc": 0.8107084443579595,
+    "n_sym_ops_mae": 5.050478084393473,
+    "symmetry_decrease": 0.2670073123367956,
+    "symmetry_match": 0.5092328467522561,
+    "symmetry_increase": 0.21258313453687885,
+    "symmetry_lateral": 0.01117670637406942,
+    "n_structures": 256963.0
+  }
+}

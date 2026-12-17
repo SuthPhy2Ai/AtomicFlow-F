@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atomicflow-f"
+version = "1.0.0"
+description = "AtomicFlow-F (V5.3c): Quotient-Manifold Riemannian Flow with Conservative Energy & Force (E+F) Trunk for Crystal Relaxation, Discovery, and Anharmonic Phonons"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Tianhao Su", email = "thsu0407@gmail.com"},
+    {name = "Musen Li"},
+    {name = "Zeyun Gao"},
+    {name = "Shunbo Hu"},
+    {name = "Tong-Yi Zhang"},
+]
+dependencies = [
+    "torch>=2.6.0",
+    "e3nn>=0.5.6,<0.7.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "ase>=3.23.0",
+    "pymatgen>=2024.8.9",
+    "pandas>=2.2.0",
+    "PyYAML>=6.0",
+    "spglib",
+    "moyopy>=0.22.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/SuthPhy2Ai/AtomicFlow-F"
+Repository = "https://github.com/SuthPhy2Ai/AtomicFlow-F"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["prophet_flow*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

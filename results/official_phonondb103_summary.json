@@ -1,0 +1,23 @@
+{
+  "model": "AtomicFlow-F (V5.3c Standard)",
+  "protocol": "Matbench Discovery 1.4.0 Official PhononDB-103 Wigner-RTA (300 K, 0.03 A, 0 Teacher Calls)",
+  "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
+  "checkpoint_params_unique": 62248732,
+  "is_full_official_103": true,
+  "teacher_calls": 0,
+  "n_structures": 103,
+  "n_failed": 0,
+  "n_imaginary": 0,
+  "n_broken_symmetry": 0,
+  "metrics": {
+    "kappa_SRME": 0.08756723320741026,
+    "kappa_SRE": 0.04020984175679999,
+    "kappa_SRD": 0.0028033330689079634,
+    "spectrum_w1_THz": 0.029985436893203883,
+    "failure_rate": 0.0,
+    "imaginary_mode_rate": 0.0
+  },
+  "global_rank_live_71_cps_models": "#4 / 72",
+  "run_time_sec": 7894.01,
+  "hardware": "2x NVIDIA RTX PRO 6000 Blackwell Workstation Edition"
+}

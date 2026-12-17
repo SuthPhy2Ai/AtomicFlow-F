@@ -1,0 +1,24 @@
+{
+  "track": "EFS_G Conservative (AtomicFlow V5.3c Single-Checkpoint Flow Warm-Start + Self-PES FIRE, 0 Teacher)",
+  "is_full_256963_official_eval": true,
+  "is_pure_zero_fire_flow": false,
+  "is_zero_teacher_single_checkpoint": true,
+  "teacher_fire_steps": 0,
+  "n_structures": 256963,
+  "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
+  "unique_prototypes_F1": 0.931061,
+  "full_test_set_F1": 0.912485,
+  "geo_opt_rmsd_auc": 0.810708,
+  "phonondb103_kappa_srme_0ulp_l1c": 0.087567,
+  "CPS_exact_6dec": 0.92909,
+  "Full_CPS_exact_6dec": 0.9198,
+  "CPS_yaml_rounded": 0.92905,
+  "relaxation_stats": {
+    "fmax_tol_eV_A": 0.02,
+    "max_steps": 100,
+    "mean_steps": 18.105,
+    "median_steps": 15.0,
+    "converged_rate": 0.98718,
+    "diverged_count": 0
+  }
+}

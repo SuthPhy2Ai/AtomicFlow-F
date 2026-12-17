@@ -1,0 +1,41 @@
+{
+  "model": "AtomicFlow-V5.3c",
+  "checkpoint": "/data/sutianhao/prophet-flow/model_vault/v5.3c_top10_flagship_cycle01/autonomous_champion.pt",
+  "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
+  "pymatgen_version": "2026.12.15",
+  "energy_decimals": 6,
+  "n_evaluated": 256963,
+  "n_missing": 0,
+  "official_discovery_6dec": {
+    "full_test_set": {
+      "F1": 0.9030953491989423,
+      "DAF": 5.555826626378109,
+      "Precision": 0.9229621658636797,
+      "Recall": 0.884065779610195,
+      "Accuracy": 0.9684818436895584,
+      "TP": 37739.0,
+      "FP": 3150.0,
+      "TN": 211125.0,
+      "FN": 4949.0,
+      "MAE": 0.02032845587851853,
+      "RMSE": 0.07078696211053016,
+      "R2": 0.845583763805375,
+      "missing_preds": 2.0
+    },
+    "unique_prototypes": {
+      "F1": 0.9221857140632543,
+      "DAF": 6.19192756055762,
+      "Precision": 0.9426333885139437,
+      "Recall": 0.9026063100137174,
+      "Accuracy": 0.9768107736857737,
+      "TP": 29610.0,
+      "FP": 1802.0,
+      "TN": 180881.0,
+      "FN": 3195.0,
+      "MAE": 0.020361792791245916,
+      "RMSE": 0.07086991816713305,
+      "R2": 0.8521346430635599,
+      "missing_preds": 0.0
+    }
+  }
+}
