@@ -369,7 +369,8 @@ def test_trajectory_shortcut_loss_bf16_and_relaxer_interfaces(tmp_path):
     assert len(relaxed_list_1) == 2 and len(relaxed_list_2) == 2
     assert "prophet_flow_aux_e_per_atom" in relaxed_list_1[0].info
 
-    from prophet.calculator import KairosCalculator
+    prophet_calc_mod = pytest.importorskip("prophet.calculator")
+    KairosCalculator = prophet_calc_mod.KairosCalculator
 
     prophet_calc = KairosCalculator(model_path=DEFAULT_PROPHET_CKPT, use_kernel=True, device=device)
     pre_calc = ProphetFlowPreRelaxer(relaxer, downstream_calc=prophet_calc, steps=1)

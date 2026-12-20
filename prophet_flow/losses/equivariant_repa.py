@@ -17,8 +17,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from e3nn import o3
 
-from prophet import load_model
-from prophet.model import EQFFN, bessel_basis, polynomial_cutoff, scatter
+from prophet_flow._vendor.prophet import load_model
+from prophet_flow._vendor.prophet.model import EQFFN, bessel_basis, polynomial_cutoff, scatter
 from prophet_flow.manifold import left_polar_coframe_cell, zero_com_torus_logmap
 
 

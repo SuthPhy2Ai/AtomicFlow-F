@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Isolated V3.0 Pure-Student Cascade (`Macro K=2 + Micro K=2`) Full-256,963 WBM Evaluator.
 
-STRICT PURE-STUDENT CONSTITUTIONAL GUARANTEE (`<RULE[user_global]>` Rule 4):
+STRICT PURE-STUDENT GUARANTEE:
   - 100% Pure-Student Geometry Relaxation: `K_macro = 2` (`Macro-Jump`) + `K_micro = 2` (`Micro-Refiner`)
     algebraic forward passes under `@torch.inference_mode()` (`0` autograd during relaxation!).
   - `teacher_fire_steps == 0` HARD-ASSERTED at initialization, per-batch, per-shard, and at shard-merge!

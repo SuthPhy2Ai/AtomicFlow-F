@@ -5,7 +5,7 @@ Supports single structure files, multi-frame `.extxyz`/`.xyz`/`.traj` files, or
 directories of `.cif`/`.vasp`/`POSCAR`/`.extxyz` structures.
 
 Primary Mode (Default):
-  - Pure 6-step force-free flow relaxation (Macro K=2 + Riemannian Micro K=3 + 1 PES readout)
+  - Pure 5-step force-free flow relaxation (Macro K=2 + Riemannian Micro K=3) + 1 terminal PES readout
   - 0 FIRE steps, 0 autograd passes, 0 Teacher calls (`ZeroTeacherFirewall(strict=True)`).
 
 Optional Conservative Force & Stress Evaluation (`--conservative-forces`):
@@ -14,7 +14,7 @@ Optional Conservative Force & Stress Evaluation (`--conservative-forces`):
     on the flow-relaxed structures.
 
 Examples:
-    # Relax a single CIF file (pure 6-step flow, 0 FIRE)
+    # Relax a single CIF file (5-step force-free flow + terminal readout, 0 FIRE)
     python scripts/infer_crystals.py \
       --checkpoint checkpoints/autonomous_champion.pt \
       --input my_crystal.cif --output-dir ./infer_out
@@ -47,10 +47,8 @@ from ase import Atoms
 from ase.io import read as ase_read, write as ase_write
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
-PROPHET_VENDOR = CODE_ROOT / "third_party" / "prophet"
-for _p in (CODE_ROOT, PROPHET_VENDOR):
-    if _p.is_dir() and str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+if CODE_ROOT.is_dir() and str(CODE_ROOT) not in sys.path:
+    sys.path.insert(0, str(CODE_ROOT))
 
 from prophet_flow.eval.zero_teacher_firewall import (  # noqa: E402
     EV_PER_A3_TO_GPA,

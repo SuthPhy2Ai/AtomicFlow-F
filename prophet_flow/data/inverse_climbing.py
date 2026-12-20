@@ -1,6 +1,6 @@
 """Multi-Mechanism Inverse Physical Climbing with Quartic Repulsive-Core Guard.
 
-Implements the 4 complementary upward climbing / prior-bridge mechanisms from Consensus #13:
+Implements the 4 complementary upward climbing / prior-bridge mechanisms:
 - Mode 0 (`gad_softmode`, 35%): Gentlest Ascent Dynamics (Soft-Mode Dimer/GAD) on Prophet's C^2 PES,
   ascending the lowest-curvature phonon mode while relaxing orthogonal stiff bond-compression modes,
   explicitly capturing saddle/ridge states `x_ridge` (`is_saddle_or_ridge=True`).

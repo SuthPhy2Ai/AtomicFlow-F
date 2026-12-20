@@ -31,8 +31,8 @@ from ase.data import covalent_radii as _ASE_COVALENT_RADII
 from e3nn import o3
 from e3nn.io import CartesianTensor
 
-from prophet.layer_norm import RMSLayerNorm
-from prophet.model import (
+from prophet_flow._vendor.prophet.layer_norm import RMSLayerNorm
+from prophet_flow._vendor.prophet.model import (
     EQFFN,
     GaussianSmearing,
     ScalarMLP,

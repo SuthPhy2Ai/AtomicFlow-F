@@ -1,6 +1,6 @@
 """V3.6-DualLoRA-6L (`~58.1M < 62.44M` Prophet Teacher): Single Shared Frozen `6L` Trunk + Disjoint `Macro-LoRA` & `Micro-LoRA`.
 
-Physical & Mathematical Architecture (Unanimous 4-Agent Swarm Synthesis `#327-#330`):
+Physical & Mathematical Architecture:
   1. **Zero Trunk Duplication (`1` Shared `40.03M` Base Trunk Across BOTH Stages)**:
      - Extracts the `120` frozen `6L` trunk tensors (`layers.*` `SharedMatrixLoRAIso` + `SharedBlock1DLoRAIso` targets,
        `40,027,648` floats = `40.03M`) ONCE from `V2.7 C2` (`model_vault/v2.7_cycle02/champion.pt`).

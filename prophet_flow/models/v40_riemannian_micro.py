@@ -28,7 +28,7 @@ import torch.nn.functional as F
 from e3nn import o3
 from e3nn.io import CartesianTensor
 
-from prophet.layer_norm import RMSLayerNorm
+from prophet_flow._vendor.prophet.layer_norm import RMSLayerNorm
 
 from prophet_flow.manifold.crystal_quotient import (
     compute_cartesian_chord,

@@ -89,7 +89,7 @@ DEFAULT_FIREWALL_CACHE_V3 = Path(
 
 
 def load_mptrj_whitelist(mptrj_db_path: Union[str, Path] = DEFAULT_MPTRJ_DB) -> Set[str]:
-    """Load the official 145,923 MPtrj  whitelist from ."""
+    """Load the official 145,923 MPtrj material_id whitelist from an ASE SQLite database."""
     p = Path(mptrj_db_path)
     if not p.is_file():
         raise FileNotFoundError(f"Official MPtrj database not found at {p}")
@@ -104,7 +104,7 @@ def load_mptrj_whitelist(mptrj_db_path: Union[str, Path] = DEFAULT_MPTRJ_DB) -> 
 
 
 def load_mp15w_row_to_mpid(mp15w_db_path: Union[str, Path] = DEFAULT_MP15W_DB) -> Dict[int, str]:
-    """Map  row uid=1001(sutianhao) gid=1001(sutianhao) groups=1001(sutianhao) -> normalized  (stripped of ), excluding empty s."""
+    """Map ASE SQLite row IDs to normalized material IDs (stripped of `.cif`), excluding empty entries."""
     p = Path(mp15w_db_path)
     if not p.is_file():
         return {}
@@ -754,7 +754,7 @@ def endpoint_hungarian_rmsd_and_strain(
 ) -> Tuple[float, float]:
     """Compare TWO RELAXED ENDPOINTS (or external benchmark pairs) with per-species Hungarian matching.
 
-    STRICT SCOPE (Consensus #10 Q1.2): ONLY used for basin equivalence `is_same_basin(x_1*, x_anchor)`
+    STRICT SCOPE: ONLY used for basin equivalence `is_same_basin(x_1*, x_anchor)`
     and external benchmark evaluation (where POSCAR/high-T hops permute identical species).
     NEVER applied across frames within a continuous descent trajectory!
     """

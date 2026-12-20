@@ -1,6 +1,6 @@
 """V3.5-BlockLoRA-6L (`54.13M < 62.44M` Prophet Teacher): Shared-Macro + O(3) Block-SVD-LoRA Micro-Refiner.
 
-Physical & Mathematical Architecture (Unanimous 4-Agent Swarm Synthesis `#303-#306`):
+Physical & Mathematical Architecture:
   1. Preserves 100% of `6L` message-passing depth (`36 A` receptive field + `2^6` Clebsch-Gordan composition,
      proven essential by `P2-B1`'s `2L` collapse at `RMSD_DFT = 0.03809 A, med_fmax = 0.0721 eV/A`).
   2. Eliminates `P2-A` (`V3.4`) Macro-Micro shared-trunk gradient tug-of-war: `V2.7 C2` (`43.60M`, `6L`) serves

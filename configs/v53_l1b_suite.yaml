@@ -1,6 +1,6 @@
-# AtomicFlow V5.3 -> L1b continue-training config (DRAFT, NOT YET REVIEWED / NOT DEPLOYED)
-# Derived from remote configs/v53_top10/v53_top10_suite.yaml (byte-identical to the 2026 delivery zip).
-# Only changes: experiment_name, seed, paths.output_dir, l1_v53.{max_steps,warmup_steps,cooldown_start_step,lr_asvd,lr_dense,lr_dir_head,seed}.
+# AtomicFlow-F V5.3c Stage L1b continuation config (12,000 steps)
+# Derived from configs/v53_l1a_suite.yaml with lower LR continuation overrides.
+# Overrides: experiment_name, seed, paths.output_dir, l1_v53.{max_steps,warmup_steps,cooldown_start_step,lr_asvd,lr_dense,lr_dir_head,seed}.
 experiment_name: v53b_l1b_continue_energy_trunk
 seed: 5400
 
@@ -48,11 +48,9 @@ model:
     micro_r_ada: 40
 
 l1_v53:
-  # ===== L1b (continue-training) overrides vs V5.3 L1: see docs/V53_L1B_PLAN_AND_SWARM_CHECKLIST.md =====
-  # Objective/loss weights/gates are deliberately UNCHANGED (V5.3 L1 got worse for 1k-7k steps after the objective changed; do not change it again).
-  # l1_v53.seed needs the patched trainer copy (scripts/73_train_v53b_l1b_cascade.py). It re-seeds the sampler/dataset/mp_rng only;
-  # main()'s global RNG (5300) and the MPtrj-vs-LMDB step coin remain hard-coded (review @data-physics M1) -> sample order differs, mix pattern is replayed.
-  # LR = ~0.29x of V5.3 L1 peak (review @flow-distill: gate margin at same predicted final sel). Curriculum horizon scales with total_steps=12000 (phase3 @7800).
+  # L1b continuation overrides vs L1a (loss weights, gates, and data exclusions unchanged).
+  # l1_v53.seed re-seeds sampler/dataset/mp_rng via scripts/73_train_v53c_cascade.py.
+  # LR is ~0.29x of the L1a peak; cosine cooldown scales with total_steps=12000.
   seed: 5401
   max_steps: 12000
   warmup_steps: 300

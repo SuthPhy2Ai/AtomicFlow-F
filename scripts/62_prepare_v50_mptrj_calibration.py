@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Offline Zero-Leakage `MPtrj` True-DFT Calibration, `delta_mu_89` Solver & `Val 2,000` PES/Phonon Sidecar Builder (`V5.0`).
 
-Round-2 Hardened Guarantees:
-  1. **Full 3-Gate `WBMLeakageFirewall.from_disk()` + Trajectory-Level `Gate-2` Prototype Filtering (`P0-1`, `P0-6`)**:
+Enforced Guarantees:
+  1. **Full 3-Gate `WBMLeakageFirewall.from_disk()` + Trajectory-Level `Gate-2` Prototype Filtering**:
      - Loads `WBMLeakageFirewall.from_disk()` and asserts `>= 150,000` WBM formulas & Moyo prototypes;
      - Deterministically shuffles SQLite row IDs `1..max_id` across the full `mptrj.db` (`1.58M` rows -> full
        lanthanide/actinide `La..Lu, Ac..Pu` coverage without early-row truncation bias!);
@@ -10,7 +10,7 @@ Round-2 Hardened Guarantees:
        on **every** candidate frame of each `mp_id`, rejecting the entire `mp_id` if ANY frame collides with WBM!
   2. **Clean Composition-Disjoint Split (`Train MPtrj` vs `Val True-DFT Equilibria`) + True `kemio.PhaseDiagram` `E_hull`**:
      - `cid not in val_cids` -> training `v50_mptrj_dft_frames.pt`, with true training-only `e_above_hull_mp_train`
-       computed via `kemio.PhaseDiagram` (`P1-1` fix: never confuses relaxation excitation with hull distance!);
+       computed via `kemio.PhaseDiagram` (never confuses relaxation excitation with hull distance);
      - `cid in val_cids` (`0%` train overlap, `0%` WBM overlap!) -> `val_true_dft_equilibria` inside `val_2000_pes_phonon_ref.pt`
        for genuine True-DFT `E_MAE_vs_DFT_meV`, `|E_Bias_vs_DFT_meV|`, and `Val_SelfReadout_F1` scoring!
   3. **Mandatory Physics Gates 1 (`uncorrected_energy` Raw MP Gauge) & 2 (`kbar -> tensile eV/A^3` Stress Cosine `> 0.85`)**.
@@ -115,7 +115,7 @@ def annotate_convex_hull_from_training_frames_(
 ) -> int:
     """Computes genuine `e_hull_mp_train` against a `PhaseDiagram` built strictly from `hull_source_frames` (`0%` Val/WBM leakage!).
 
-    `[Data-Physics R2-P1-1 / Critic P0-B / Supervisor P0-R2-2]`:
+    Invariants:
       1. Seeds all 89 elemental reference vertices `{sym: 0.0}` so `kemio.PhaseDiagram` never raises on rare elements;
       2. Builds `pd_train` strictly from `hull_source_frames` (`clean_frames`, `fmax_vasp <= 0.06`);
       3. Evaluates that exact training convex hull on `target_frames` (never swallows exceptions silently!).

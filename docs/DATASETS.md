@@ -56,7 +56,13 @@ Leakage prevention is enforced programmatically at both dataset construction (`p
    - Runtime ID filtering (`3,394` forbidden IDs combining `Val 2,000` tokens + all `103` PhononDB-103 `mp-*` IDs) explicitly removes **65 LMDB records** and **50 MPtrj frames** across Stages L1, L3, and L4.
    - *Transparent provenance note*: Upstream `Prophet-OAME-MBD` was pretrained on standard public `MPtrj` (like all other `MPtrj`/`OAM` models on the leaderboard), and 14 `row-<rid>` alias entries in `tier2` map to static MP equilibrium cells (2 in `Val 2,000`, 12 in `PhononDB-103`, 0 in WBM). No PhononDB-103 supercell forces or κ values are ever used.
 3. **Offline Validation Set (`Val 2,000`)**:
-   - All checkpoint selection, early stopping, and the controlled `K = 2` vs `K = 3` tournament are performed exclusively on offline `Val 2,000` (`val_2000_pairs.pt` + `val_2000_pes_phonon_ref.pt`, zero WBM overlap; `phonon_twins_256` has 0 ID and 0 formula overlap with PhononDB-103).
+   - Within every training stage, intra-run checkpoint selection, early stopping, and the controlled `K = 2` vs `K = 3` tournament are performed exclusively on offline `Val 2,000` (`val_2000_pairs.pt` + `val_2000_pes_phonon_ref.pt`, zero WBM overlap; `phonon_twins_256` has 0 ID and 0 formula overlap with PhononDB-103).
+
+### Benchmark Transparency (`test_set_informed: [discovery, phonons]`)
+
+Under the `matbench-discovery` metadata schema, `test_set_informed` covers not only test data in training, but also benchmark evaluation feedback from earlier related checkpoints that informed architectural, loss, or training-stage design:
+- **Zero test data in training**: As documented above, 0% of WBM structures/labels and 0% of PhononDB-103 supercell force/κ labels enter AtomicFlow-F training (with the transparent provenance note on upstream `MPtrj` pretraining and the 12 `row-<rid>` static MP alias entries).
+- **Cross-generation diagnostic feedback**: Aggregate error analyses of earlier checkpoints (`V3.6` WBM false negatives; `V5.2` anharmonic `FC3` and equilibrium-stress errors on polar rocksalts such as `NaF`/`AgBr`, plus off-equilibrium overbinding diagnostics across `L1a → L1b → L1c`) informed the V5.3 5-point localized supercell anharmonic loss, anti-overbinding anchor, and trunk-continuation schedule. Accordingly, Matbench Discovery submissions transparently disclose `test_set_informed: [discovery, phonons]`.
 
 ---
 
@@ -75,8 +81,7 @@ Each LMDB directory contains `data.mdb` + `meta_index.parquet`. Each serialized 
 
 ```bash
 # Build v50_mptrj_dft_frames.pt and val_2000_pes_phonon_ref.pt from MPtrj + Val 2,000
-PYTHONPATH=.:third_party/prophet python scripts/62_prepare_v50_mptrj_calibration.py \
-  --help
+python scripts/62_prepare_v50_mptrj_calibration.py --help
 ```
 
 ---
@@ -101,8 +106,8 @@ To respect upstream licensing and keep this repository lightweight, **raw third-
 | **Alexandria & sAlex** | Static DFT equilibrium anchors (`agm*`) | [alexandria.icams.rub.de](https://alexandria.icams.rub.de/) · [sAlex (Meta FAIR / Hugging Face)](https://huggingface.co/datasets/fairchem/OMat24) | CC-BY-4.0 |
 | **OMat24** | Non-equilibrium rattled trajectory parents (`omat24_spliced`) | [fair-chem / OMat24](https://huggingface.co/datasets/fairchem/OMat24) | CC-BY-4.0 |
 | **Prophet-OAME-MBD** | Upstream 10L backbone initialization & offline training teacher (0 teacher weights/calls at inference) | [kairos-materials/prophet](https://github.com/kairos-materials/prophet) | MIT (code) / CC-BY-4.0 (weights) |
-| **WBM (Matbench Discovery)** | Benchmark evaluation & zero-leakage exclusion only (**never used in training**) | [janosh/matbench-discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 / MIT |
-| **PhononDB-103** | Zero-shot anharmonic thermal conductivity benchmark only (**never used in training**) | [PhononDB (A. Togo)](https://github.com/atztogo/phonondb) · [Matbench Discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 |
+| **WBM (Matbench Discovery)** | Benchmark evaluation & zero-leakage exclusion only (0% WBM structures/labels in training; earlier-generation diagnostics informed architecture/loss design — disclosed via `test_set_informed: [discovery, phonons]`) | [janosh/matbench-discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 / MIT |
+| **PhononDB-103** | Anharmonic thermal conductivity benchmark (0% supercell force/κ labels in training; aggregate diagnostics from earlier checkpoints informed L1 loss/stage design — disclosed via `test_set_informed: [discovery, phonons]`) | [PhononDB (A. Togo)](https://github.com/atztogo/phonondb) · [Matbench Discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 |
 
 > [!NOTE]
 > **Attribution & Provenance**: AtomicFlow-F student training accesses only public `CC-BY-4.0` structures (`MPtrj`, `Alexandria`/`sAlex`, `OMat24`) and never directly accesses or redistributes upstream third-party proprietary or non-commercial DFT archives. All zero-leakage filtering (`prophet_flow/data/leakage_firewall.py`), calibration (`scripts/62_prepare_v50_mptrj_calibration.py`), and multi-stage training code (`scripts/train_atomicflow_f.sh`) are provided in this repository under the MIT License.

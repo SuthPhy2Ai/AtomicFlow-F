@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Official `Matbench Discovery v1.3.1` `100%` Zero-Teacher Autonomous WBM Evaluator (`V5.0`).
+"""Zero-Teacher Autonomous WBM Evaluator for AtomicFlow-F (5-Step Force-Free Flow + Terminal Readout).
 
-Round-2 Hardened Guarantees (`@supervisor`, `@critic`, `@flow-distill` Verified):
+Enforced Guarantees:
   1. Verbatim `official_matbench_metrics.py` API calls:
      - `compute_official_mp2020_e_form(raw_energies_eV={...}, relaxed_structs={...}, data_dir=...)["e_form_per_atom"]`,
      - `evaluate_official_wbm_discovery(pd.read_csv(wbm_summary_path), pred_series)`,
      - `evaluate_official_wbm_geo_opt(pred_structs, data_dir=...)`.
   2. Shards zip member names BEFORE decompression, sets `at.info.setdefault("material_id", Path(name).stem)`,
-     and uses stratified `--seed` across `wbm-1..5` when `--max-crystals > 0` (`<RULE[user_global]>` Clause 4).
+     and uses stratified `--seed` across `wbm-1..5` when `--max-crystals > 0`.
   3. Runs strictly inside `ZeroTeacherFirewall(strict=True)` (`teacher_loaded == False`, `teacher_calls == 0`,
-     `teacher_fire_steps == 0`, `total_inference_loaded_params < 62,296,064`), writes top-level `"reference_dataset"`
-     atomically, and isolates `--mode posthoc_teacher_compare` in a separate process with OOM-safe sub-batching.
+     `teacher_fire_steps == 0`, `total_inference_loaded_params < 62,296,064`), writes `n_steps` & `converged: None`,
+     and isolates `--mode posthoc_teacher_compare` in a separate process with OOM-safe sub-batching.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ import json
 import os
 import sys
 import time
+import traceback
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -42,7 +43,7 @@ from ase import Atoms
 from ase.io import read as ase_read
 
 ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[1])))
-for _p in (ROOT, ROOT / "third_party" / "prophet", ROOT / "scripts"):
+for _p in (ROOT, ROOT / "scripts"):
     if _p.is_dir() and str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
@@ -107,7 +108,7 @@ def _load_wbm_initial_atoms_shard(
         all_names = sorted(n for n in zf.namelist() if n.endswith((".extxyz", ".xyz")))
 
         if int(max_crystals) > 0 and int(max_crystals) < len(all_names):
-            # Stratified sampling across `wbm-1-*` .. `wbm-5-*` difficulty tiers (<RULE[user_global]> Clause 4)
+            # Stratified sampling across `wbm-1-*` .. `wbm-5-*` difficulty tiers
             by_tier: Dict[str, List[str]] = defaultdict(list)
             for nm in all_names:
                 stem = Path(nm).stem
@@ -162,7 +163,7 @@ def _split_by_max_atoms(atoms_list: Sequence[Atoms], batch_size: int = 48, max_b
 
 
 def _autonomous_relax_and_score_chunk(
-    cascade: V50AutonomousCascadeModule,
+    cascade: Any,
     chunk: Sequence[Atoms],
     device: torch.device,
 ) -> List[Dict[str, Any]]:
@@ -213,6 +214,8 @@ def _autonomous_relax_and_score_chunk(
                 "raw_energy_per_atom_eV": float(e_pa_np[b_idx]),
                 "student_fmax_eV_A": float(fmax_b[b_idx]),
                 "student_smax_GPa": float(smax_b[b_idx]),
+                "n_steps": int(getattr(cascade, "macro_steps", 2) + getattr(cascade, "micro_steps", 3)),
+                "converged": None,
                 "teacher_loaded": False,
                 "teacher_calls": 0,
                 "teacher_fire_steps": 0,
@@ -222,7 +225,7 @@ def _autonomous_relax_and_score_chunk(
 
 
 def _eval_chunk_with_oom_retry(
-    cascade: V50AutonomousCascadeModule,
+    cascade: Any,
     chunk: Sequence[Atoms],
     device: torch.device,
 ) -> List[Dict[str, Any]]:
@@ -232,6 +235,7 @@ def _eval_chunk_with_oom_retry(
     except BaseException as exc:
         if not _is_cuda_oom(exc) or len(chunk) <= 1:
             raise
+        traceback.clear_frames(exc.__traceback__)
         oom = True
     if oom:
         gc.collect()
@@ -309,7 +313,7 @@ def run_autonomous_shard(args: argparse.Namespace) -> None:
                     dt = time.perf_counter() - t0
                     ms_c = (dt * 1000.0) / max(n_done - len(done_ids), 1)
                     print(
-                        f"[V5.0 WBM Autonomous Shard {args.shard_id}/{args.num_shards}] "
+                        f"[AtomicFlow WBM Autonomous Shard {args.shard_id}/{args.num_shards}] "
                         f"{n_done}/{len(atoms_shard)} crystals ({ms_c:.2f} ms/cryst, 0 Teacher)",
                         flush=True,
                     )
@@ -350,7 +354,10 @@ def merge_autonomous_shards_and_score(args: argparse.Namespace) -> None:
     }
 
     data_dir = Path(args.matbench_data_dir)
-    df_wbm_v131 = pd.read_csv(DEFAULT_WBM_SUMMARY_CSV)
+    wbm_summary_csv = data_dir / "wbm" / DEFAULT_WBM_SUMMARY_CSV.name
+    if not wbm_summary_csv.is_file():
+        wbm_summary_csv = DEFAULT_WBM_SUMMARY_CSV
+    df_wbm_v131 = pd.read_csv(wbm_summary_csv)
     df_ef = compute_official_mp2020_e_form(
         raw_energies_eV=raw_e_map,
         relaxed_structs=struct_map,
@@ -376,29 +383,47 @@ def merge_autonomous_shards_and_score(args: argparse.Namespace) -> None:
 
     geo_jsonl = out_dir / "wbm_geo_opt.jsonl.gz"
     tmp_geo = out_dir / f".{geo_jsonl.name}.tmp.{os.getpid()}"
+    b_hdr = (
+        torch.load(args.autonomous_bundle, map_location="cpu", weights_only=True)
+        if Path(args.autonomous_bundle).is_file()
+        else {}
+    )
+    _macro_steps = int(b_hdr.get("macro_steps", 2))
+    _micro_steps = int(b_hdr.get("micro_steps", 3))
+    _n_steps = _macro_steps + _micro_steps
     with gzip.open(tmp_geo, "wt", encoding="utf-8") as gf:
         for m in mids:
-            gf.write(json.dumps({"material_id": m, "structure": struct_map[m].as_dict()}) + "\n")
+            gf.write(
+                json.dumps(
+                    {
+                        "material_id": m,
+                        "structure": struct_map[m].as_dict(),
+                        "n_steps": _n_steps,
+                        "converged": None,
+                    }
+                )
+                + "\n"
+            )
     os.replace(tmp_geo, geo_jsonl)
 
     pred_s_indexed = pred_df.set_index("material_id")["e_form_per_atom_v50_autonomous"]
     disc_v131 = evaluate_official_wbm_discovery(df_wbm_v131, pred_s_indexed)
-    disc_leg = evaluate_official_wbm_discovery(pd.read_csv(LEGACY_2023_WBM_SUMMARY_CSV), pred_s_indexed)
+    legacy_summary_csv = data_dir / "wbm" / LEGACY_2023_WBM_SUMMARY_CSV.name
+    if not legacy_summary_csv.is_file():
+        legacy_summary_csv = LEGACY_2023_WBM_SUMMARY_CSV
+    disc_leg = (
+        evaluate_official_wbm_discovery(pd.read_csv(legacy_summary_csv), pred_s_indexed)
+        if Path(legacy_summary_csv).is_file()
+        else None
+    )
     geo_metrics = evaluate_official_wbm_geo_opt(struct_map, data_dir=data_dir)
 
     att_files = sorted(out_dir.glob("zero_teacher_attestation_shard_*.json"))
     att_0 = json.loads(att_files[0].read_text(encoding="utf-8")) if att_files else {}
-    b_hdr = (
-        torch.load(args.autonomous_bundle, map_location="cpu", weights_only=False)
-        if Path(args.autonomous_bundle).is_file()
-        else {}
-    )
     is_v51 = str(b_hdr.get("format_version", "")) == "v5.1_energy_trunk_first_bundle"
     ver_tag = "V5.1" if is_v51 else "V5.0"
-    scorer_ver = "v5.1.0-mbd-v1.3.1-kemio-zero-teacher-10l-asvd" if is_v51 else "v5.0.0-mbd-v1.3.1-kemio-zero-teacher"
+    scorer_ver = "v5.1.0-mbd-v1.4.0-zero-teacher-10l-asvd" if is_v51 else "v5.0.0-mbd-v1.4.0-zero-teacher"
 
-    _macro_steps = int(b_hdr.get("macro_steps", 2))
-    _micro_steps = int(b_hdr.get("micro_steps", 2))
     official_payload = {
         "track": f"Open / OSCD (AtomicFlow {ver_tag} 100% Zero-Teacher Autonomous Flagship, <62.30M)",
         "scorer_version": scorer_ver,
@@ -408,8 +433,10 @@ def merge_autonomous_shards_and_score(args: argparse.Namespace) -> None:
             "autonomous_bundle": str(Path(args.autonomous_bundle).resolve()),
             "macro_steps": _macro_steps,
             "micro_steps": _micro_steps,
+            "n_steps": _n_steps,
+            "converged": None,
             "pes_terminal_passes": 1,
-            "total_student_forward_passes": _macro_steps + _micro_steps + 1,
+            "total_student_forward_passes": _n_steps + 1,
             "autograd_passes_at_inference": 0,
             "teacher_loaded": False,
             "teacher_calls": 0,

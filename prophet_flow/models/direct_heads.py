@@ -16,8 +16,8 @@ import torch.nn as nn
 from e3nn import o3
 from e3nn.io import CartesianTensor
 
-from prophet.layer_norm import RMSLayerNorm
-from prophet.model import EQFFN
+from prophet_flow._vendor.prophet.layer_norm import RMSLayerNorm
+from prophet_flow._vendor.prophet.model import EQFFN
 
 from prophet_flow.manifold.crystal_quotient import project_zero_com, scatter_mean_atoms
 

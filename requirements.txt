@@ -1,6 +1,6 @@
-# AtomicFlow-F (Standard V5.3c · Conservative E+F Trunk + 6-Step Flow) — Dependencies
+# AtomicFlow-F (Standard V5.3c · Conservative E+F Trunk + 5-Step Force-Free Flow) — Dependencies
 # Tested Reference Environment: Python 3.12 / 3.14, CUDA 13.2 (RTX PRO 6000 Blackwell 96GB)
-# Note: Minimal MIT-licensed `prophet` equivariant primitives are bundled under `third_party/prophet/`.
+# Note: Minimal MIT-licensed `prophet` equivariant primitives are vendored under `prophet_flow/_vendor/prophet/`.
 
 # Core Deep Learning & Equivariant Backbone
 torch>=2.6.0

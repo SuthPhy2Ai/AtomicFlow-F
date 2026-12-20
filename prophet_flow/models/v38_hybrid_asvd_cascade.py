@@ -1,6 +1,6 @@
 r"""V3.8-HybridASVD-30M (`~30.39M < 0.5x` Prophet Teacher `62.44M`): Full-`256ch` `lmax=4` `6L` Hybrid Dense-(o3+rad_mid) + ASVD Cascade.
 
-Physical & Mathematical Architecture (Unanimous 4-Agent Swarm Blueprint `#359-#363`):
+Physical & Mathematical Architecture:
   1. **Full `256x0e + 96x1o + 64x2e + 32x3o + 32x4e` (`dim = 1,376`, `cond_dim = 256`, `6L`) Geometric Fidelity**:
      - Eliminates the `4x` Step-0 channel-pruning shock uncovered by `V3.7-Slim192` (`0.1527 A` -> `KILL_AT_4K`) by keeping
        `100%` of the `150,000`-step pretrained `256ch` quadratic `uvu` tensor-product manifold intact!

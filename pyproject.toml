@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,11 @@ version = "1.0.0"
 description = "AtomicFlow-F (V5.3c): Quotient-Manifold Riemannian Flow with Conservative Energy & Force (E+F) Trunk for Crystal Relaxation, Discovery, and Anharmonic Phonons"
 readme = "README.md"
 license = "MIT"
+license-files = [
+    "LICENSE",
+    "prophet_flow/_vendor/prophet/LICENSE",
+    "prophet_flow/_vendor/prophet/LICENSE-THIRD-PARTY",
+]
 requires-python = ">=3.10"
 authors = [
     {name = "Tianhao Su", email = "thsu0407@gmail.com"},
@@ -59,7 +64,10 @@ Repository = "https://github.com/SuthPhy2Ai/AtomicFlow-F"
 where = ["."]
 include = ["prophet_flow*"]
 
+[tool.setuptools.package-data]
+"prophet_flow._vendor.prophet" = ["LICENSE", "LICENSE-THIRD-PARTY"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "third_party/prophet", "scripts"]
+pythonpath = [".", "scripts"]
 addopts = "-q"

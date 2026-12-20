@@ -36,10 +36,8 @@ from ase.build import bulk
 from ase.io import read as ase_read, write as ase_write
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
-PROPHET_VENDOR = CODE_ROOT / "third_party" / "prophet"
-for p in (CODE_ROOT, PROPHET_VENDOR):
-    if p.is_dir() and str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+if CODE_ROOT.is_dir() and str(CODE_ROOT) not in sys.path:
+    sys.path.insert(0, str(CODE_ROOT))
 
 from prophet_flow.eval.zero_teacher_firewall import (  # noqa: E402
     V50_EXACT_TEACHER_PARAM_CEILING,

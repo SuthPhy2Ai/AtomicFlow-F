@@ -35,7 +35,7 @@ import torch
 import torch.nn as nn
 import torch.nn.utils.parametrize as parametrize
 
-from prophet.model import (
+from prophet_flow._vendor.prophet.model import (
     GaussianSmearing,
     ScalarMLP,
     bessel_basis,
@@ -761,12 +761,15 @@ class V51StatePure10LPES(nn.Module):
             medge_envelopes.append(edge_env)
 
         with torch.amp.autocast("cuda", enabled=False):
-            sh = o3.spherical_harmonics(
-                self.sh_irreps,
-                disp_w.to(torch.float64 if displacements.dtype == torch.float64 else torch.float32),
-                normalize=True,
-                normalization="component",
-            ).to(p_dtype)
+            if disp_w.shape[0] == 0:
+                sh = disp_w.new_zeros((0, self.sh_irreps.dim), dtype=p_dtype)
+            else:
+                sh = o3.spherical_harmonics(
+                    self.sh_irreps,
+                    disp_w.to(torch.float64 if displacements.dtype == torch.float64 else torch.float32),
+                    normalize=True,
+                    normalization="component",
+                ).to(p_dtype)
 
         s_l8: Optional[torch.Tensor] = None
         irr_l8: Optional[torch.Tensor] = None
@@ -949,12 +952,19 @@ class V51StatePure10LPES(nn.Module):
                 compute_direct_fs=compute_direct_fs,
             )
             e_sum = out["raw_energy_eV"].sum()
-            g_u, g_eps = torch.autograd.grad(
-                e_sum,
-                [u_probe, eps_probe],
-                create_graph=cg,
-                retain_graph=cg,
-            )
+            if not e_sum.requires_grad:
+                g_u = torch.zeros_like(u_probe)
+                g_eps = torch.zeros_like(eps_probe)
+            else:
+                g_u_raw, g_eps_raw = torch.autograd.grad(
+                    e_sum,
+                    [u_probe, eps_probe],
+                    create_graph=cg,
+                    retain_graph=cg,
+                    allow_unused=True,
+                )
+                g_u = torch.zeros_like(u_probe) if g_u_raw is None else g_u_raw
+                g_eps = torch.zeros_like(eps_probe) if g_eps_raw is None else g_eps_raw
             f_cons = -g_u
             f_cons = project_zero_com(f_cons, batch=bt_c, num_graphs=B)
             vol = torch.abs(torch.linalg.det(cl_c.to(torch.float64))).clamp_min(1.0e-6).to(work_dt).view(B, 1, 1)
@@ -1580,7 +1590,7 @@ class V51AutonomousEnergyFirstCascade(nn.Module):
         batch: torch.Tensor,
         enable_dft_corrector: Optional[bool] = None,
     ) -> Dict[str, Any]:
-        """`100%` Zero-Teacher Relaxation (`Macro K=2 -> Micro K=2`) + Terminal `10L` Energy Readout (`0` Autograd!)."""
+        """`100%` Zero-Teacher Direct Flow Relaxation (`Macro K -> Micro K`) + Terminal `10L` Energy Readout (`0` Autograd!)."""
         _ = enable_dft_corrector
         fc, cl = frac_coords, cell
         fc_m1, cl_m1 = fc, cl
@@ -1741,6 +1751,7 @@ class V51AutonomousEnergyFirstCascade(nn.Module):
         device: Optional[Union[str, torch.device]] = None,
         use_kernel: Optional[bool] = None,
         max_total_params: int = V50_EXACT_TEACHER_PARAM_CEILING,
+        weights_only: bool = True,
     ) -> "V51AutonomousEnergyFirstCascade":
         """Reconstructs `V51AutonomousEnergyFirstCascade` WITHOUT opening ANY teacher checkpoint (`ZeroTeacherFirewall` safe!)."""
         dev_obj = torch.device("cuda:0" if torch.cuda.is_available() else "cpu") if device is None else torch.device(device)
@@ -1751,7 +1762,7 @@ class V51AutonomousEnergyFirstCascade(nn.Module):
         eff_kernel = resolve_use_kernel(use_kernel, device=dev_obj)
 
         payload = (
-            torch.load(bundle_or_path, map_location="cpu", weights_only=False)
+            torch.load(bundle_or_path, map_location="cpu", weights_only=bool(weights_only))
             if isinstance(bundle_or_path, (str, Path))
             else bundle_or_path
         )
@@ -2148,18 +2159,27 @@ def load_autonomous_cascade_any_version(
     device: Optional[Union[str, torch.device]] = None,
     use_kernel: Optional[bool] = None,
     max_total_params: int = V50_EXACT_TEACHER_PARAM_CEILING,
+    weights_only: bool = True,
 ) -> Union[V51AutonomousEnergyFirstCascade, V50AutonomousCascadeModule]:
     """Unified `ZeroTeacherFirewall`-safe loader supporting both `V5.1` (`10L` Energy-First) & `V5.0` bundles."""
     payload = (
-        torch.load(bundle_or_path, map_location="cpu", weights_only=False)
+        torch.load(bundle_or_path, map_location="cpu", weights_only=bool(weights_only))
         if isinstance(bundle_or_path, (str, Path))
         else bundle_or_path
     )
     fmt = str(payload.get("format_version", ""))
     if fmt == V51_BUNDLE_FORMAT_VERSION:
         return V51AutonomousEnergyFirstCascade.from_autonomous_bundle(
-            payload, device=device, use_kernel=use_kernel, max_total_params=max_total_params
+            payload,
+            device=device,
+            use_kernel=use_kernel,
+            max_total_params=max_total_params,
+            weights_only=weights_only,
         )
     return V50AutonomousCascadeModule.from_autonomous_bundle(
-        payload, device=device, use_kernel=use_kernel, max_total_params=max_total_params
+        payload,
+        device=device,
+        use_kernel=use_kernel,
+        max_total_params=max_total_params,
+        weights_only=weights_only,
     )

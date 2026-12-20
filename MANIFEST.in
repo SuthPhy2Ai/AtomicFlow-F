@@ -1,0 +1,3 @@
+include LICENSE README.md requirements.txt
+include prophet_flow/_vendor/prophet/LICENSE
+include prophet_flow/_vendor/prophet/LICENSE-THIRD-PARTY

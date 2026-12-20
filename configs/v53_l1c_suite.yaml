@@ -1,5 +1,5 @@
-# AtomicFlow V5.3 -> L1b -> L1c continue-training config
-# Derived strictly from configs/v53_l1b/v53_l1b_suite.yaml (same objective & exclusions as V5.3 L1).
+# AtomicFlow-F V5.3c Stage L1c terminal cosine polish config (12,000 steps)
+# Derived from configs/v53_l1b_suite.yaml (same objective & exclusions as L1a/L1b).
 # Only changes vs L1b: experiment_name, output_dir, seed(comment), l1_v53.{seed,cooldown_start_step,lr_asvd,lr_dense,lr_dir_head}.
 experiment_name: v53c_l1c_continue_energy_trunk
 seed: 5500  # note: unused by main() (hardcoded 5300); active L1 seed is l1_v53.seed=5501
@@ -51,7 +51,7 @@ l1_v53:
   # L1c overrides vs L1b (warm-started from L1b/l1_healed_10l_pes.pt, step 12000, sel=-4.2821):
   # Loss weights, data pools, and PhononDB-103/Val2000/WBM exclusions are 100% UNCHANGED.
   # lr_asvd=6.0e-6 (0.6x L1b peak 1.0e-5), final LR=3.0e-7. l1_v53.seed=5501 re-seeds sampler/dataset/mp_rng
-  # via patched copy scripts/73_train_v53b_l1b_cascade.py (global RNG 5300 & MPtrj coin remain hardcoded).
+  # via scripts/73_train_v53c_cascade.py (global RNG 5300 & MPtrj coin remain hardcoded).
   seed: 5501
   max_steps: 12000
   warmup_steps: 300

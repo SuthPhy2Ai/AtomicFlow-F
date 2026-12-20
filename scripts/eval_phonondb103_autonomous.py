@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Official `Matbench Discovery v1.3.1` `100%` Zero-Teacher `PhononDB-103` Wigner-RTA (`CPS`) Evaluator (`V5.0`).
 
-Round-2 Hardened Guarantees (`@supervisor`, `@flow-distill`, `@critic` Verified):
+Enforced Guarantees:
   1. 100% self-contained (`0` `46_eval` dynamic `exec` / `0` `BatchedProphetEvaluator` imports!), running from
      process startup inside `ZeroTeacherFirewall(strict=True)` (`< 62,296,064` params, `teacher_loaded == False`).
   2. Unit-cell relaxation via `V50AutonomousCascadeModule` (`Macro K=2 -> Micro K=2`, `0` FIRE, `parametrize.cached()`) +

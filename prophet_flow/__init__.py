@@ -2,16 +2,30 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+from typing import Any
 
 __version__ = "1.0.0"
 
-# Ensure vendored MIT-licensed `prophet` equivariant primitives are importable
-# from any working directory without requiring manual PYTHONPATH configuration.
-_VENDOR_PROPHET = Path(__file__).resolve().parent.parent / "third_party" / "prophet"
-if _VENDOR_PROPHET.is_dir():
-    _vendor_str = str(_VENDOR_PROPHET)
-    if _vendor_str not in sys.path:
-        sys.path.append(_vendor_str)
+__all__ = [
+    "__version__",
+    "AtomicFlowCalculator",
+    "AtomicFlowRelaxer",
+    "RelaxationResult",
+    "relax_atoms_batch",
+]
 
+
+def __getattr__(name: str) -> Any:
+    if name == "AtomicFlowCalculator":
+        from prophet_flow.calculator import AtomicFlowCalculator
+
+        return AtomicFlowCalculator
+    if name in ("AtomicFlowRelaxer", "RelaxationResult", "relax_atoms_batch"):
+        from prophet_flow import relaxer
+
+        return getattr(relaxer, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))

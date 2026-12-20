@@ -36,8 +36,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torch.nn.utils.parametrize as parametrize
 
-from prophet.layer_norm import RMSLayerNorm
-from prophet.model import (
+from prophet_flow._vendor.prophet.layer_norm import RMSLayerNorm
+from prophet_flow._vendor.prophet.model import (
     EQFFN,
     GaussianSmearing,
     ScalarMLP,
@@ -1205,9 +1205,9 @@ class V50StatePurePES(nn.Module):
     ) -> Dict[str, Any]:
         """Exact conservative `(E, F_cons = -dE/du, sigma_cons = (1/V) sym(dE/deps))` with `0` Teacher calls!
 
-        `[Data-Physics R2-P0-1 / Critic P0-A]`: Defaults `enable_dft_corrector=False` because
-        `dft_residual_mlp` is supervised strictly on scalar equilibrium energies (`D1`), whereas
-        smooth `D2/D3/D4` forces/stresses/Hessians supervise the base potential (`enable_dft_corrector=False`).
+        Defaults `enable_dft_corrector=False` because `dft_residual_mlp` is supervised
+        strictly on scalar equilibrium energies (`D1`), whereas smooth `D2/D3/D4`
+        forces/stresses/Hessians supervise the base potential (`enable_dft_corrector=False`).
         """
         B = int(cell.shape[0])
         N = int(species.shape[0])
@@ -1249,17 +1249,21 @@ class V50StatePurePES(nn.Module):
                 eps_probe=eps_probe,
             )
             e_sum = out["raw_energy_eV"].sum()
-            grad_u, grad_eps = torch.autograd.grad(
-                outputs=e_sum,
-                inputs=[u_probe, eps_probe],
-                create_graph=cg,
-                retain_graph=cg,
-                allow_unused=True,
-            )
-            if grad_u is None:
+            if not e_sum.requires_grad:
                 grad_u = torch.zeros_like(u_probe)
-            if grad_eps is None:
                 grad_eps = torch.zeros_like(eps_probe)
+            else:
+                grad_u, grad_eps = torch.autograd.grad(
+                    outputs=e_sum,
+                    inputs=[u_probe, eps_probe],
+                    create_graph=cg,
+                    retain_graph=cg,
+                    allow_unused=True,
+                )
+                if grad_u is None:
+                    grad_u = torch.zeros_like(u_probe)
+                if grad_eps is None:
+                    grad_eps = torch.zeros_like(eps_probe)
             f_cons = project_zero_com(-grad_u.to(work_dt), batch=bt_c, num_graphs=B)
             vol = torch.abs(torch.linalg.det(cl_c.to(torch.float64))).clamp_min(1e-6).view(B, 1, 1)
             grad_eps_64 = grad_eps.to(torch.float64)
@@ -2132,6 +2136,7 @@ class V50AutonomousCascadeModule(nn.Module):
         device: Optional[Union[str, torch.device]] = None,
         use_kernel: Optional[bool] = None,
         max_total_params: int = V50_EXACT_TEACHER_PARAM_CEILING,
+        weights_only: bool = True,
     ) -> "V50AutonomousCascadeModule":
         """Instantiates `V50AutonomousCascadeModule` from a self-contained bundle WITHOUT opening ANY teacher file!"""
         dev_obj = torch.device("cuda:0" if torch.cuda.is_available() else "cpu") if device is None else torch.device(device)
@@ -2142,7 +2147,7 @@ class V50AutonomousCascadeModule(nn.Module):
         eff_kernel = resolve_use_kernel(use_kernel, device=dev_obj)
 
         payload = (
-            torch.load(bundle_or_path, map_location="cpu", weights_only=False)
+            torch.load(bundle_or_path, map_location="cpu", weights_only=bool(weights_only))
             if isinstance(bundle_or_path, (str, Path))
             else bundle_or_path
         )
@@ -2354,7 +2359,7 @@ def build_v50_autonomous_flagship_from_v40_anchor(
     mic_rank_cfg = V35BlockLoRARankConfig.from_dict(mic_cfg.get("rank_config"))
     mic_sd = _clean_checkpoint_sd(mic_payload, prefer_ema=True)
 
-    # Auto-detect V3.6 vs V4.0 Riemannian heads & exact saved `warp_coeff_buf` (`P0-5` Step-0 `0.0 ULP` guard!)
+    # Auto-detect V3.6 vs V4.0 Riemannian heads & exact saved `warp_coeff_buf` (Step-0 `0.0 ULP` guard)
     has_spd = any(k.startswith(("micro_x_head.riem_x_mlp.", "micro_strain_head.lin_compliance_voigt.")) for k in mic_sd)
     has_bfgs = any(k.endswith("_bfgs") for k in mic_sd)
     has_warp = "warp_coeff_buf" in mic_sd
@@ -2416,7 +2421,7 @@ def build_v50_autonomous_flagship_from_v40_anchor(
         return pm
 
     pes_model = _build_pes_with_kernel_flag(eff_kernel)
-    # `[Critic P0-4]` Probe GPU double-backward (`create_graph=True` w.r.t. trainable TPConvolution weights);
+    # Probe GPU double-backward (`create_graph=True` w.r.t. trainable TPConvolution weights);
     # auto-fallback to `use_kernel=False` (`100%` weight-identical!) if OEQ lacks 2nd-order weight backward!
     if eff_kernel and dev_obj.type == "cuda":
         try:

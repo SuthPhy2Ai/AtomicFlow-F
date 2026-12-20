@@ -83,7 +83,7 @@ def _v50_sys_audit_hook(event: str, args: Tuple[Any, ...]) -> None:
             _VIOLATION_LOG.append(msg)
             raise RuntimeError(msg)
         if p_str.endswith((".pt", ".pth", ".safetensors")):
-            if len(_OPENED_CHECKPOINTS) < 256 and p_str not in _OPENED_CHECKPOINTS:
+            if len(_OPENED_CHECKPOINTS) < 4096:
                 _OPENED_CHECKPOINTS.append(p_str)
 
 
@@ -202,7 +202,9 @@ class ZeroTeacherFirewall:
     def __init__(self, strict: bool = True, check_heap_on_enter: bool = True) -> None:
         self.strict = bool(strict)
         self.check_heap_on_enter = bool(check_heap_on_enter)
-        self._entered = False
+        self._enter_depth: int = 0
+        self._violation_start: int = 0
+        self._opened_start: int = 0
 
     def __enter__(self) -> "ZeroTeacherFirewall":
         global _STRICT_FIREWALL_DEPTH
@@ -218,18 +220,24 @@ class ZeroTeacherFirewall:
                 if _STRICT_FIREWALL_DEPTH == 0:
                     _VIOLATION_LOG.clear()
                     _OPENED_CHECKPOINTS.clear()
+                if self._enter_depth == 0:
+                    self._violation_start = len(_VIOLATION_LOG)
+                    self._opened_start = len(_OPENED_CHECKPOINTS)
                 _STRICT_FIREWALL_DEPTH += 1
-                self._entered = True
+                self._enter_depth += 1
         return self
 
-    def assert_clean(self) -> None:
+    def assert_clean(self, check_heap: bool = True) -> None:
         if not self.strict:
             return
-        if _VIOLATION_LOG:
-            raise RuntimeError(f"ZERO-TEACHER FIREWALL VIOLATIONS RECORDED: {_VIOLATION_LOG[:3]}")
-        leaked = scan_zero_teacher_heap_objects()
-        if leaked:
-            raise RuntimeError(f"ZERO-TEACHER FIREWALL VIOLATION: live teacher objects detected: {leaked}")
+        with _AUDIT_STATE_LOCK:
+            violations = list(_VIOLATION_LOG[self._violation_start :])
+        if violations:
+            raise RuntimeError(f"ZERO-TEACHER FIREWALL VIOLATIONS RECORDED: {violations[:3]}")
+        if check_heap:
+            leaked = scan_zero_teacher_heap_objects()
+            if leaked:
+                raise RuntimeError(f"ZERO-TEACHER FIREWALL VIOLATION: live teacher objects detected: {leaked}")
 
     def build_attestation(
         self,
@@ -247,23 +255,29 @@ class ZeroTeacherFirewall:
         ckpt_digests = [
             compute_file_sha256_prefix(p) for p in (loaded_ckpt_paths or [])
         ]
+        with _AUDIT_STATE_LOCK:
+            opened_paths = list(dict.fromkeys(_OPENED_CHECKPOINTS[self._opened_start :]))
         return {
             "is_autonomous_zero_teacher_student": bool(self.strict),
             "teacher_loaded": False,
             "teacher_calls": 0,
             "teacher_fire_steps": 0,
             "firewall_audit_hook_verified": bool(self.strict and _AUDIT_HOOK_INSTALLED),
-            "opened_checkpoint_paths_during_guard": list(_OPENED_CHECKPOINTS),
+            "opened_checkpoint_paths_during_guard": opened_paths,
             "loaded_checkpoint_digests": ckpt_digests,
             **param_audit,
         }
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> bool:
         global _STRICT_FIREWALL_DEPTH
-        if self._entered:
+        if self._enter_depth > 0:
             with _AUDIT_STATE_LOCK:
-                _STRICT_FIREWALL_DEPTH = max(0, _STRICT_FIREWALL_DEPTH - 1)
-                self._entered = False
+                if self._enter_depth > 0:
+                    self._enter_depth -= 1
+                    _STRICT_FIREWALL_DEPTH = max(0, _STRICT_FIREWALL_DEPTH - 1)
+                    if _STRICT_FIREWALL_DEPTH == 0:
+                        _VIOLATION_LOG.clear()
+                        _OPENED_CHECKPOINTS.clear()
         return False
 
 

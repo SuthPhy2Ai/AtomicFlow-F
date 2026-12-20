@@ -32,7 +32,7 @@ VAULT_DIR="${VAULT_DIR:-${ROOT}/checkpoints/atomicflow_f_vault}"
 PROPHET_CKPT="${PROPHET_CKPT:-${ROOT}/checkpoints/prophet-oame-mbd.pt}"
 
 export PROPHET_FLOW_ROOT="${ROOT}"
-export PYTHONPATH="${ROOT}:${ROOT}/third_party/prophet:${ROOT}/scripts:${PYTHONPATH:-}"
+export PYTHONPATH="${ROOT}:${ROOT}/scripts:${PYTHONPATH:-}"
 export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
@@ -63,6 +63,7 @@ fi
 if has_stage L0; then
   echo "=== [Stage L0] Closed-Form Seq-ASVD-RRR 10L PES Calibration ==="
   "${PYTHON}" scripts/68_v51_layerwise_calib_and_probe.py \
+    --mode l0_calibrate \
     --prophet-checkpoint "${PROPHET_CKPT}" \
     --output-dir "${OUT_ROOT}/L0_seq_asvd_calib"
 fi
@@ -71,7 +72,7 @@ if has_stage L1a; then
   echo "=== [Stage L1a] 5-Point Supercell Anharmonic PES Healing (10k steps) ==="
   "${TORCHRUN}" --nproc_per_node="${NGPU}" --master_port=29611 \
     scripts/73_train_v53c_cascade.py \
-    --stage L1 \
+    --stage l1_v53_5pt_anharmonic_pes \
     --config configs/v53_l1a_suite.yaml \
     --output-dir "${OUT_ROOT}/L1a_pes_10k" \
     ${STEP_ARG_L1a}
@@ -81,9 +82,9 @@ if has_stage L1b; then
   echo "=== [Stage L1b] Low-LR Anharmonic PES Continuation (12k steps) ==="
   "${TORCHRUN}" --nproc_per_node="${NGPU}" --master_port=29612 \
     scripts/73_train_v53c_cascade.py \
-    --stage L1 \
+    --stage l1_v53_5pt_anharmonic_pes \
     --config configs/v53_l1b_suite.yaml \
-    --l1-healed-pes-ckpt "${OUT_ROOT}/L1a_pes_10k/l1_healed_10l_pes.pt" \
+    --l1-warmstart-ckpt "${OUT_ROOT}/L1a_pes_10k/l1_healed_10l_pes.pt" \
     --output-dir "${OUT_ROOT}/L1b_pes_12k" \
     ${STEP_ARG_L1b}
 fi
@@ -92,9 +93,9 @@ if has_stage L1c; then
   echo "=== [Stage L1c] Terminal Cosine PES Polish & 0-ULP Lock (12k steps) ==="
   "${TORCHRUN}" --nproc_per_node="${NGPU}" --master_port=29613 \
     scripts/73_train_v53c_cascade.py \
-    --stage L1 \
+    --stage l1_v53_5pt_anharmonic_pes \
     --config configs/v53_l1c_suite.yaml \
-    --l1-healed-pes-ckpt "${OUT_ROOT}/L1b_pes_12k/l1_healed_10l_pes.pt" \
+    --l1-warmstart-ckpt "${OUT_ROOT}/L1b_pes_12k/l1_healed_10l_pes.pt" \
     --output-dir "${OUT_ROOT}/L1c_pes_12k" \
     ${STEP_ARG_L1c}
 fi
@@ -103,9 +104,8 @@ L1C_CKPT="${L1C_CKPT:-${OUT_ROOT}/L1c_pes_12k/l1_healed_10l_pes.pt}"
 
 if has_stage L2; then
   echo "=== [Stage L2] Zero-Teacher Fixed-Geometry Energy Readout Audit ==="
-  "${PYTHON}" scripts/73_train_v53c_cascade.py \
-    --stage L2 \
-    --config configs/v53c_l3_l4_suite.yaml \
+  "${PYTHON}" scripts/68_v51_layerwise_calib_and_probe.py \
+    --mode l2_fixed_geo_audit \
     --l1-healed-pes-ckpt "${L1C_CKPT}" \
     --output-dir "${OUT_ROOT}/L2_readout_audit"
 fi
@@ -114,7 +114,7 @@ if has_stage L3; then
   echo "=== [Stage L3] Macro Quotient-Manifold Flow LoRA (K=2, 6k steps, 10L PES Frozen 0-ULP) ==="
   "${TORCHRUN}" --nproc_per_node="${NGPU}" --master_port=29614 \
     scripts/73_train_v53c_cascade.py \
-    --stage L3 \
+    --stage l3_v53_macro_heal \
     --config configs/v53c_l3_l4_suite.yaml \
     --l1-healed-pes-ckpt "${L1C_CKPT}" \
     --output-dir "${OUT_ROOT}/L3_macro_flow_6k" \
@@ -127,7 +127,7 @@ if has_stage L4; then
   echo "=== [Stage L4] SPD Riemannian Micro Flow LoRA (K=3, 10k steps) + Tournament & Vault Export ==="
   "${TORCHRUN}" --nproc_per_node="${NGPU}" --master_port=29615 \
     scripts/73_train_v53c_cascade.py \
-    --stage L4 \
+    --stage l4_v53_micro_k3_riemannian \
     --config configs/v53c_l3_l4_suite.yaml \
     --l1-healed-pes-ckpt "${L1C_CKPT}" \
     --l3-macro-ckpt "${L3_CKPT}" \

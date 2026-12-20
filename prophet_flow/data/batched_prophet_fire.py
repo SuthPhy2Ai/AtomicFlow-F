@@ -156,8 +156,7 @@ class BatchedProphetEvaluator:
         device: str = "cuda",
         use_kernel: bool = True,
     ) -> None:
-        from prophet import load_model
-        from prophet.graph import atomic_numbers_to_indices
+        from prophet_flow._vendor.prophet import load_model
 
         self.device = torch.device(device)
         use_kern = bool(use_kernel and self.device.type == "cuda" and torch.cuda.is_available())
@@ -183,7 +182,9 @@ class BatchedProphetEvaluator:
         for p in self.model.parameters():
             p.requires_grad_(False)
 
-        self.atom_indices: Dict[int, int] = atomic_numbers_to_indices(self.config["atomic_numbers"])
+        self.atom_indices: Dict[int, int] = {
+            int(n): i for i, n in enumerate(sorted(self.config["atomic_numbers"]))
+        }
         self.cutoff: float = float(max(self.config["cutoffs"]))
         lut_cpu = np.full((120,), -1, dtype=np.int64)
         for z_num, idx in self.atom_indices.items():

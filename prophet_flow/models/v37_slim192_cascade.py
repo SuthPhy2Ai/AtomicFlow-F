@@ -1,6 +1,6 @@
 """V3.7-Slim192-lmax4-6L (`~28.9M < 0.5x` Prophet Teacher `62.44M`): True Width-Slimmed `lmax=4` `6L` Pure-Student Cascade.
 
-Physical & Mathematical Architecture (Unanimous 4-Agent Swarm Blueprint `#343-#346`):
+Physical & Mathematical Architecture:
   1. **True Width + Latency Slimming Preserving Full $T_d / O_h$ ($l=3, 4$) Crystal-Field Harmonics**:
      - `SLIM192_HIDDEN_IRREPS = "192x0e + 64x1o + 48x2e + 24x3o + 16x4e"` (`dim = 936` vs `1376`, `num_ch = 344` vs `480`,
        `scalar_dim = 192`, `cond_dim = 192`, `n_layers = 6`, `cutoffs = [3.0, 7.0]`).
@@ -16,7 +16,7 @@ Physical & Mathematical Architecture (Unanimous 4-Agent Swarm Blueprint `#343-#3
      - Importance-ranked coordinate selection $P_{S_l} in {0, 1}^{C_l x C'_l}$ (`192/256, 64/96, 48/64, 24/32, 16/32`)
        commutes **100% exactly** with Wigner $D^{(l)}(R)$, `uvu` diagonal channel products, `RMSLayerNorm`, `Gate`, and `EQFFN`
        (including `EQFFN`'s swapped `[norms, scalars]` in `mlp.0` vs `[scalars, gates]` in `mlp.2`!).
-  3. **Zero-Shock Stage-2 Step-0 Initialization (`[P1-T5]`)**:
+  3. **Zero-Shock Stage-2 Step-0 Initialization**:
      - Copies `Slim192 Macro` stem + `aux_energy_head` + `1D` norms/biases/`mix_scalars`, coordinate-slices
        `force_distill_head` & `stress_distill_head` from `V3.6 Micro Champion`, initializes `Micro-LoRA` with unit-isometric
        `gain = 1.0` `A_0^T A_0 = I_r, B_0 = 0` (`wd = 0.0`), and zeros the 6 final Micro displacement/strain/spring/secant
@@ -102,7 +102,7 @@ def instantiate_v37_slim192_macro_model(
     use_kernel: Optional[bool] = None,
     device: Optional[Union[str, torch.device]] = None,
 ) -> ProphetFlowModel:
-    """Constructs `ProphetFlowModel` directly with `Slim192` irreps (`[P0-T2]`: bypasses `from_pretrained_prophet`)."""
+    """Constructs `ProphetFlowModel` directly with `Slim192` irreps (bypasses `from_pretrained_prophet`)."""
     dev_obj = torch.device("cuda:0" if torch.cuda.is_available() else "cpu") if device is None else torch.device(device)
     if dev_obj.type == "cuda" and dev_obj.index is not None and torch.cuda.is_available():
         torch.cuda.set_device(dev_obj)
@@ -166,7 +166,7 @@ def instantiate_v37_slim192_micro_backbone(
     use_kernel: Optional[bool] = None,
     device: Optional[Union[str, torch.device]] = None,
 ) -> V30MicroRefinerModel:
-    """Constructs `V30MicroRefinerModel` directly with `Slim192` irreps (`[P0-T2]`)."""
+    """Constructs `V30MicroRefinerModel` directly with `Slim192` irreps."""
     dev_obj = torch.device("cuda:0" if torch.cuda.is_available() else "cpu") if device is None else torch.device(device)
     if dev_obj.type == "cuda" and dev_obj.index is not None and torch.cuda.is_available():
         torch.cuda.set_device(dev_obj)
@@ -1358,7 +1358,7 @@ def patch_aux_criterion_repa_scalar_dim_(
     aux_criterion: nn.Module,
     student_scalar_dim: int = SLIM192_SCALAR_DIM,
 ) -> int:
-    """Patches `EquivariantLayerProjector.scalar_proj[0]` (`256 -> student_scalar_dim=192`) inside `aux_criterion` (`[P0-FD1]`).
+    """Patches `EquivariantLayerProjector.scalar_proj[0]` (`256 -> student_scalar_dim=192`) inside `aux_criterion`.
 
     `EquivariantREPALoss.__init__` constructs `EquivariantLayerProjector` without forwarding `student_scalar_dim`,
     leaving `scalar_proj[0]` as `nn.Linear(256, teacher_scalar_dim)`. Replacing `scalar_proj[0]` before `.to(device)`,

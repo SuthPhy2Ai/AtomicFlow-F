@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Multi-GPU Trainer for `AtomicFlow V5.0` (`V5.0-TriLoRA-ASVD-PES`, `< 62,296,064` Params, `100%` Zero-Teacher Inference).
 
-Round-2 Hardened Guarantees (All 4 Swarm Agents Verified):
+Enforced Guarantees:
   - Full `V40StiffnessEllipsoidMicroLoss` (`0.020 A` DFT deadzones preserved) + `V40MicroRefinerAuxCriterion` terminal thermo;
   - Self-contained `build_v50_dataloaders` + locked validation sub-dataset RNG (`val_seed + 1009 * idx`);
   - `_MacroStepProxy` & `_MicroBridgeStudentProxy` (`nn.Module` wrappers preserving Step-2 `secant_state`, Powell-BFGS & `warp_coeff`);
@@ -299,7 +299,7 @@ def compute_macro_bridge_chord_loss(
     raw_bg: Dict[str, Any],
     max_sub_graphs: int = 16,
 ) -> torch.Tensor:
-    """Zero-Macro-VRAM Geodesic Chord Loss training `student.macro_bridge` directly (`[Flow-Distill P0-5a]`)."""
+    """Zero-Macro-VRAM Geodesic Chord Loss training `student.macro_bridge` directly."""
     B_full = int(raw_bg["cell_t"].shape[0])
     device = raw_bg["cell_t"].device
     if B_full == 0 or not student.enable_macro_pes_feedback:
@@ -637,7 +637,7 @@ def evaluate_v50_dual_validation(
     eff_dft_bias = e_bias_dft_on if use_dft_corr else e_bias_dft_off
     ema_cascade.pes_model.arch_metadata["use_dft_corrector_at_inference"] = use_dft_corr
 
-    # `@supervisor` CPS-aligned Dual Selection Score (`Sel_v50_dual`, higher = better)
+    # CPS-aligned Dual Selection Score (`Sel_v50_dual`, higher = better)
     score_hull = val_self_f1 - 0.0020 * eff_dft_mae - 0.0015 * e_mae_teach - 0.0020 * abs(e_bias_teach)
     score_geo = -3.0 * rmsd_mean - 0.05 * overshoot_rate
     score_ph = (1.0 - 0.5 * k_ph_srme) - 0.0020 * f_ph_mae_mev + 0.10 * f_ph_cos
@@ -1106,7 +1106,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     batch_iter = _infinite_batches()
 
     def _accum_pes_grads_immediately(loss_e_part: torch.Tensor, loss_fs_part: torch.Tensor, g2_buf: Optional[torch.Tensor], g3_buf: Optional[torch.Tensor]) -> None:
-        """Extracts gradients immediately & frees computation graph so peak VRAM stays at `~16 GB` (`[Critic P0-4]`)!"""
+        """Extracts gradients immediately & frees computation graph so peak VRAM stays at `~16 GB`."""
         if stage_mode == "pes_pretrain":
             tot = (loss_e_part + loss_fs_part) * inv_accum
             if tot.requires_grad:

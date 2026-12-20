@@ -1,10 +1,10 @@
 r"""AtomicFlow V5.0 Arbitrary-Frame `(E, F, sigma)` Multi-Task Loss, Orthogonal True-DFT Residual & `PCGrad` Surgery.
 
-Implements the unanimous 4-Agent Swarm synthesis (Round-2 Hardened):
-  1. **Zero-Misalignment 4-Domain Arbitrary-Frame Engine (`G1-G4` Red-Team Defenses)**:
-     - Hard-bans un-updated `is_dft_spliced` stored forces/energies, dummy-zero `is_static_inverse` forces,
+Key Components:
+  1. **Zero-Misalignment 4-Domain Arbitrary-Frame Engine**:
+     - Excludes un-updated `is_dft_spliced` stored forces/energies, dummy-zero `is_static_inverse` forces,
        unrotated `k >= 1` LMDB vectors, and linear secant `e_t` interpolations;
-     - Strict Orthogonality of `dft_residual_mlp` ("青出于蓝" Corrector): Teacher-labeled domains (`D2/D3/D4`)
+     - Strict Orthogonality of `dft_residual_mlp`: Teacher-labeled domains (`D2/D3/D4`)
        supervise ONLY the smooth base surrogate (`enable_dft_corrector=False` -> `0.0` washout on `dft_residual_mlp`!),
        while True-DFT `MPtrj` frames (`D1`) supervise `dft_residual_mlp` on detached trunk features (`detach_base_for_dft=True`)!
   2. **Magnitude-Balanced $C^\infty$ `Asinh-Charbonnier` Force/Stress Loss (`0.0` Deadzone, Bounded `< 1.0` Grad)**.
@@ -144,7 +144,7 @@ def stoichiometry_safe_energy_loss(
     hull_sigma_eV: float = 0.025,
     overbind_penalty_weight: float = 0.30,
 ) -> Tuple[torch.Tensor, Dict[str, float]]:
-    """3-Part `FP64` Stoichiometry-Safe Energy Loss (`Trap 1` & `P1-1` Defenses)."""
+    """3-Part `FP64` Stoichiometry-Safe Energy Loss."""
     if pred_e_pa_64.numel() == 0:
         return pred_e_pa_64.sum() * 0.0, {"e_mae_meV": 0.0, "e_bias_meV": 0.0, "e_pair_mae_meV": 0.0}
 

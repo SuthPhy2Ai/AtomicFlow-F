@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Progressive Layer-by-Layer Trainer for `AtomicFlow V5.1` (`L1` PES Heal -> `L3` Macro -> `L4` Micro -> `L5` Bridge).
 
-Enforced Invariants Across All Stages (`<RULE[user_global]>` Clauses 4, 5, 6):
+Enforced Invariants Across All Stages:
   1. **Heal-Then-Freeze (`0.000 ULP` Energy Invariance)**:
      - `L1` (`l1_pes_heal`) heals the `10`-layer `Seq-ASVD-RRR` `V51StatePure10LPES` in native `Prophet-06` gauge
        (`delta_mu == 0`) to `<= 2.5 meV/atom` (`Gate G1`) and locks its `SHA-256` digest (`locked_energy_sha256`).
@@ -275,7 +275,7 @@ def evaluate_v51_cascade_val2000(
     cascade.eval()
     cascade.assert_energy_trunk_0ulp_intact()
 
-    # `<RULE[user_global]>` Clause 4: Lock dataset private `_rng` & `_rng_pid` for zero-drift validation parity!
+    # Lock dataset private `_rng` & `_rng_pid` for zero-drift validation parity.
     ds_root = getattr(val_loader, "dataset", None)
     if ds_root is not None:
         for idx_d, sub in enumerate([ds_root] + list(getattr(ds_root, "datasets", []))):
@@ -494,7 +494,7 @@ def run_stage_l1_pes_heal(
         return pm
 
     student_pes = _build_l1_student_pes(use_kern)
-    # `[Critic P0-4]` 2-atom GPU double-backward probe (`create_graph=True` into TPConvolution weights):
+    # 2-atom GPU double-backward probe (`create_graph=True` into TPConvolution weights):
     if use_kern and device.type == "cuda":
         try:
             student_pes.train()

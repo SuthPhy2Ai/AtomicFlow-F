@@ -526,19 +526,24 @@ class TPConvolution(torch.nn.Module):
         edge_envelope: torch.Tensor,
     ) -> torch.Tensor:
         messages = self.linear_1(features)
-        radial_message = self.radial_mlp(radial_basis)
-
-        if self.kernel:
-            messages_agg = self.sort(
-                self.tp_conv(messages, sh, radial_message, receivers, senders)
-            ) / np.sqrt(self.avg_n_neighbors)
+        if senders.numel() == 0:
+            messages_agg = messages.new_zeros((features.size(0), self.sort.irreps_sorted.dim))
+            if self.training:
+                # Keep linear_1 and radial_mlp connected to autograd for DDP find_unused_parameters=False safety.
+                messages_agg = messages_agg + 0.0 * (messages.sum() + self.radial_mlp(radial_basis).sum())
         else:
-            messages = self.tp(messages[senders], sh, radial_message)
+            radial_message = self.radial_mlp(radial_basis)
+            if self.kernel:
+                messages_agg = self.sort(
+                    self.tp_conv(messages, sh, radial_message, receivers, senders)
+                ) / np.sqrt(self.avg_n_neighbors)
+            else:
+                messages = self.tp(messages[senders], sh, radial_message)
 
-            messages_agg = scatter(messages, receivers, dim=0, dim_size=features.size(0)) / np.sqrt(
-                self.avg_n_neighbors
-            )
-            messages_agg = self.sort(messages_agg)
+                messages_agg = scatter(messages, receivers, dim=0, dim_size=features.size(0)) / np.sqrt(
+                    self.avg_n_neighbors
+                )
+                messages_agg = self.sort(messages_agg)
 
         skip = self.skip(species, features) if self.index_weights else self.skip(features)
         features = self.linear_2(messages_agg) + skip
@@ -996,7 +1001,7 @@ def load_model(path: str, use_kernel=False) -> tuple[Prophet, dict]:
         )
 
 
-        state_dict = torch.load(io.BytesIO(f.read()), map_location="cpu")
+        state_dict = torch.load(io.BytesIO(f.read()), map_location="cpu", weights_only=True)
 
 
         state_dict = {k: v for k, v in state_dict.items() if ".tp." not in k}

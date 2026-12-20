@@ -1,7 +1,7 @@
 """Riemannian Arc-Length Subsampling, Basin-Crossing Relabeling, LZ4-LMDB I/O,
 and Canonical `batch_dict` PyTorch Dataset / Collate Pipeline.
 
-Strictly adheres to Master Consensus #10, #13, and #15:
+Design invariants:
 1. Relabels any converged polymorph transition (x_1* != x_anchor) to its actual relaxed
    endpoint x_1* and registers same-composition cross-basin hard-negative pairs.
 2. Stores ONLY continuous unwrapped zero-CoM fractional worldlines `frac_coords[8, N, 3]`
@@ -177,7 +177,7 @@ def subsample_trajectory_arclength(
             f_k[idx_q] = ((1.0 - alpha) * f_tr[left] + alpha * f_tr[right]).astype(np.float32)
             s_k[idx_q] = ((1.0 - alpha) * s_tr[left] + alpha * s_tr[right]).astype(np.float32)
 
-    # Sequential left-polar spin cleanup across keyframes k=0..K-1 (Consensus #10 Q1.1)
+    # Sequential left-polar spin cleanup across keyframes k=0..K-1
     for k in range(K - 1):
         cell_k[k + 1] = _np_left_polar_align(cell_k[k], cell_k[k + 1])
 
