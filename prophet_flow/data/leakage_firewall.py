@@ -67,13 +67,13 @@ from ase.io import read as ase_read
 FIREWALL_CACHE_VERSION = "v4.0-mptrj-whitelist-pearson96-verified"
 
 DEFAULT_WBM_SUMMARY_CSV = Path(
-    "data/wbm/2023-12-13-wbm-summary.csv.gz"
+    "data/wbm/2026-11-19-wbm-summary.csv.gz"
 )
 DEFAULT_WBM_MOYO_1E2_CSV = Path(
-    "data/wbm/dft-geo-opt-symprec=1e-2-moyo=0.21.0.csv.gz"
+    "data/wbm/2026-11-19-dft-geo-opt-symprec=1e-2-moyo=0.22.0.csv.gz"
 )
 DEFAULT_WBM_MOYO_1E5_CSV = Path(
-    "data/wbm/dft-geo-opt-symprec=1e-5-moyo=0.21.0.csv.gz"
+    "data/wbm/2026-11-19-dft-geo-opt-symprec=1e-5-moyo=0.22.0.csv.gz"
 )
 DEFAULT_WBM_INIT_ZIP = Path(
     "data/wbm/2024-08-04-wbm-initial-atoms.extxyz.zip"
@@ -451,6 +451,9 @@ class WBMLeakageFirewall:
         self.wbm_reduced_formulas = canon_rf
         self._canonicalized = True
 
+    def __getstate__(self) -> Dict[str, Any]:
+        return {k: v for k, v in self.__dict__.items() if k != "_rf_index"}
+
     def __setstate__(self, state: Dict[str, Any]) -> None:
         self.__dict__.update(state)
         self._rf_index = None
@@ -497,6 +500,7 @@ class WBMLeakageFirewall:
         moyo_1e2_csv: Path = DEFAULT_WBM_MOYO_1E2_CSV,
         moyo_1e5_csv: Path = DEFAULT_WBM_MOYO_1E5_CSV,
         cache_path: Optional[Path] = DEFAULT_FIREWALL_CACHE_V3,
+        unique_prototypes_only: bool = False,
     ) -> "WBMLeakageFirewall":
         """Load full WBM formula, Moyo (1e-2 & 1e-5), and initial+final AFLOW prototype sets with v3 atomic cache."""
         summary_csv = Path(summary_csv)
@@ -505,6 +509,7 @@ class WBMLeakageFirewall:
 
         sig = (
             FIREWALL_CACHE_VERSION,
+            bool(unique_prototypes_only),
             tuple(
                 (str(p), p.stat().st_size, p.stat().st_mtime_ns) if p.exists() else (str(p), -1, -1)
                 for p in (summary_csv, moyo_1e2_csv, moyo_1e5_csv)
@@ -514,7 +519,9 @@ class WBMLeakageFirewall:
         use_cache_path: Optional[Path] = None
         if cache_path is not None:
             cp = Path(cache_path)
-            if cp != DEFAULT_FIREWALL_CACHE_V3 or str(summary_csv) == str(DEFAULT_WBM_SUMMARY_CSV):
+            if cp != DEFAULT_FIREWALL_CACHE_V3 or (
+                str(summary_csv) == str(DEFAULT_WBM_SUMMARY_CSV) and not unique_prototypes_only
+            ):
                 use_cache_path = cp
 
         if use_cache_path is not None and use_cache_path.is_file():
@@ -536,6 +543,10 @@ class WBMLeakageFirewall:
         with gzip.open(summary_csv, "rt", encoding="utf-8") as f:
             reader = csv.DictReader(f)
             for row in reader:
+                if unique_prototypes_only:
+                    up_raw = str(row.get("unique_prototype", "")).strip().lower()
+                    if up_raw not in ("true", "1", "yes"):
+                        continue
                 mid = row["material_id"]
                 rf = parse_formula_string(row["formula"])
                 id_to_red_formula[mid] = rf

@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-22T21:21:25.503266+00:00",
+  "exporter_script": "scripts/data_prep/export_training_manifest.py",
+  "runtime_exclusion_tokens": 3394,
+  "totals": {
+    "total_raw_records_8_pools": 1072467,
+    "total_excluded_records": 115,
+    "total_active_records_8_pools": 1072352,
+    "total_active_lmdb_records": 912402,
+    "total_active_mptrj_records": 159950,
+    "total_active_mptrj_l1_neareq_records": 102449,
+    "total_active_transmuted_records": 65212,
+    "unique_parent_crystals": 725317,
+    "unique_parents_by_family": {
+      "MP": 126508,
+      "Alexandria": 598809
+    },
+    "unique_parents_by_subkind": {
+      "agm_id": 598809,
+      "mp15w_unlabeled_row": 1456,
+      "mp_id": 125048,
+      "mvc_id": 4
+    }
+  },
+  "transmuted_breakdown": {
+    "total_active_transmuted_records": 65212,
+    "unique_transmute_seed_parents_union": 57233,
+    "by_pool": {
+      "tier2_train_combined": 3875,
+      "v27_multi_transmute": 20322,
+      "v40_p3_multi_transmute": 41015
+    },
+    "by_k_transmute": {
+      "1": 3875,
+      "2": 17360,
+      "3": 22810,
+      "4": 14764,
+      "5": 6403
+    },
+    "by_parent_family": {
+      "Alexandria": 50485,
+      "MP": 14727
+    },
+    "by_parent_source": {
+      "static_train:mp15w_full": 4293,
+      "static_train:mp15w_non_mptrj_gate1": 285,
+      "static_train:salex_full": 35726,
+      "tier1_train:mp15w_non_mptrj_gate1": 57,
+      "tier1_train:mptrj": 8570,
+      "tier1_train:salex_clean": 12406,
+      "tier2:mptrj_transmuted": 1522,
+      "tier2:salex_clean_transmuted": 2353
+    }
+  },
+  "per_pool_summary": [
+    {
+      "pool_key": "tier2_train_combined",
+      "category": "A_distilled_traj",
+      "relative_path": "tier2_hard_regime/lmdb_train_combined",
+      "raw_rows": 74681,
+      "excluded_rows": 0,
+      "active_rows": 74681,
+      "active_transmuted_rows": 3875,
+      "unique_parents_active": 35803,
+      "unique_transmute_seed_parents": 3875
+    },
+    {
+      "pool_key": "exp_dft_tail_spliced",
+      "category": "A_distilled_traj",
+      "relative_path": "exp_dft_tail_splicing/lmdb_train_spliced",
+      "raw_rows": 12000,
+      "excluded_rows": 3,
+      "active_rows": 11997,
+      "active_transmuted_rows": 0,
+      "unique_parents_active": 11997,
+      "unique_transmute_seed_parents": 0
+    },
+    {
+      "pool_key": "omat24_train_spliced",
+      "category": "A_distilled_traj",
+      "relative_path": "omat24_spliced/lmdb_train_omat24_spliced",
+      "raw_rows": 60773,
+      "excluded_rows": 0,
+      "active_rows": 60773,
+      "active_transmuted_rows": 0,
+      "unique_parents_active": 55726,
+      "unique_transmute_seed_parents": 0
+    },
+    {
+      "pool_key": "v27_multi_transmute",
+      "category": "A_distilled_traj_synthetic",
+      "relative_path": "v27_multi_transmute/lmdb_train_multi_transmute",
+      "raw_rows": 20324,
+      "excluded_rows": 2,
+      "active_rows": 20322,
+      "active_transmuted_rows": 20322,
+      "unique_parents_active": 19945,
+      "unique_transmute_seed_parents": 19945
+    },
+    {
+      "pool_key": "v40_p3_multi_transmute",
+      "category": "A_distilled_traj_synthetic",
+      "relative_path": "v40_p3_multi_transmute_extra40k/lmdb_train_multi_transmute",
+      "raw_rows": 41015,
+      "excluded_rows": 0,
+      "active_rows": 41015,
+      "active_transmuted_rows": 41015,
+      "unique_parents_active": 39433,
+      "unique_transmute_seed_parents": 39433
+    },
+    {
+      "pool_key": "full_mpa_static_train",
+      "category": "B_static_dft_anchor",
+      "relative_path": "full_mpa_static_base/lmdb_static_train",
+      "raw_rows": 580174,
+      "excluded_rows": 60,
+      "active_rows": 580114,
+      "active_transmuted_rows": 0,
+      "unique_parents_active": 580114,
+      "unique_transmute_seed_parents": 0
+    },
+    {
+      "pool_key": "salex_val_static_train",
+      "category": "B_static_dft_anchor",
+      "relative_path": "omat24_spliced/lmdb_static_salex_train",
+      "raw_rows": 123500,
+      "excluded_rows": 0,
+      "active_rows": 123500,
+      "active_transmuted_rows": 0,
+      "unique_parents_active": 123500,
+      "unique_transmute_seed_parents": 0
+    },
+    {
+      "pool_key": "v50_mptrj_dft_frames_l1",
+      "category": "B_static_dft_anchor_l1_pes",
+      "relative_path": "v50_autonomous_calib/v50_mptrj_dft_frames.pt",
+      "raw_rows": 160000,
+      "excluded_rows": 50,
+      "excluded_phonondb103_frames": 50,
+      "excluded_val2000_frames": 0,
+      "active_rows": 159950,
+      "active_l1_neareq_rows": 102449,
+      "active_transmuted_rows": 0,
+      "unique_parents_active": 76943
+    }
+  ],
+  "exported_artifacts": {
+    "training_structures_manifest.tsv.gz": {
+      "size_bytes": 15687665,
+      "sha256": "868037a8b1404172c8b469f541a6ab205a0ab01e48e5b9a4e0312a2cb7212bb8"
+    },
+    "unique_parent_crystals_725317.tsv.gz": {
+      "size_bytes": 5572040,
+      "sha256": "e485c194004916fff868f8730f79ff39237b1770b6df606c66888c8c74c67742"
+    },
+    "transmuted_structures_65212.jsonl.gz": {
+      "size_bytes": 32374229,
+      "sha256": "051ed7b97445d89ccf93dedce334c9a520a10f2764fee4642487ca163e8f179e"
+    }
+  },
+  "elapsed_sec": 44.95
+}

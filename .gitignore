@@ -16,18 +16,28 @@ dist/
 venv/
 env/
 
-# Model checkpoints & large benchmark artifacts (hosted on GitHub Releases)
+# Model checkpoints & large benchmark/training artifacts (hosted on GitHub Releases)
 *.pt
 *.pth
 *.ckpt
 *.safetensors
 *.jsonl.gz
 *.csv.gz
+*.tsv.gz
 *.json.gz
 *.extxyz.zip
+*.lmdb
+*.lmdb-lock
+*.parquet
+*.pkl
 /checkpoints/
-/wbm_eval_out/
 /data/
+/data_store/
+/wbm_eval_out/
+/official_scores_out/
+/phonons_out/
+/infer_out/
+/release_assets/
 
 # OS & editor files
 .DS_Store

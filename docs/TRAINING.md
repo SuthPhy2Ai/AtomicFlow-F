@@ -2,6 +2,10 @@
 
 This guide documents the complete **4-stage progressive decoupled training pipeline** that produces the standalone **AtomicFlow-F** (`V5.3c`) checkpoint (`62,248,732` unique parameters, `238 MB`, 100% zero teacher at inference).
 
+![Four-Stage Progressive Parent-Model Distillation and Three-Mode Unified Deployment](../assets/Fig_FourStage_Progressive_Distillation.png)
+
+*Figure note (Panel d): On PhononDB-103, `AF-F` (`0.093`, exact `0.0927`) is the flow-only 0-FIRE pre-relaxation ablation whereas `Self-FIRE` (`0.088`, exact `0.0876`) is the standard official `matbench-discovery` `scripts/run_phonons.py` ASE-FIRE unit-cell relaxation protocol; on WBM, `2+3` (`0-FIRE`, MAE = 20.4 meV/at., F1 = 0.922) is the sole submitted protocol and `+FIRE` is an optional non-submitted ablation.*
+
 ---
 
 ## 1. Stage-by-Stage Overview
@@ -36,7 +40,7 @@ This guide documents the complete **4-stage progressive decoupled training pipel
    pip install -r requirements.txt && pip install --no-deps --no-build-isolation -e .
    pip install lmdb lz4 msgpack pyarrow matscipy torch-geometric pytest
    ```
-2. Place `prophet-oame-mbd.pt` in `./checkpoints/prophet-oame-mbd.pt` and the curated training LMDBs + calibration sidecar under `./data_store/` (see [`docs/DATASETS.md`](DATASETS.md) and `configs/v53c_l3_l4_suite.yaml`).
+2. Place `prophet-oame-mbd.pt` in `./checkpoints/prophet-oame-mbd.pt` and build or stage the curated training LMDBs + calibration sidecar under `./data_store/` using the scripts in [`scripts/data_prep/`](../scripts/data_prep/) and `scripts/62_prepare_v50_mptrj_calibration.py` (see [`docs/DATASETS.md`](DATASETS.md) and `configs/v53c_l3_l4_suite.yaml`).
 
 ### Fast 4-Step Smoke Test (Recommended First)
 

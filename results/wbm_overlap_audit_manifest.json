@@ -1,0 +1,614 @@
+{
+  "schema_version": "1.1.0",
+  "generated_at_utc": "2026-12-22T21:23:14.089394+00:00",
+  "verifier_script": "scripts/data_prep/verify_wbm_overlap_from_manifest.py",
+  "strict_zero_leakage_passed": true,
+  "wbm_reference": {
+    "summary_csv": "2026-11-19-wbm-summary.csv.gz",
+    "moyo_1e2_csv": "2026-11-19-dft-geo-opt-symprec=1e-2-moyo=0.22.0.csv.gz",
+    "moyo_1e5_csv": "2026-11-19-dft-geo-opt-symprec=1e-5-moyo=0.22.0.csv.gz",
+    "total_wbm_structures": 256963,
+    "unique_prototype_wbm_structures": 215488,
+    "unique_canonical_reduced_formulas": 168150,
+    "unique_pymatgen_reduced_formulas": 168150,
+    "wbm_protos_1e2_count": 276517,
+    "wbm_protos_1e5_count": 362559,
+    "wbm_aflow_prim_protos_count": 249535,
+    "wbm_spglib_protostructures_count": 249587,
+    "unique_prototype_wbm_protos_1e2_count": 257065,
+    "unique_prototype_wbm_protos_1e5_count": 326468,
+    "unique_prototype_wbm_aflow_prim_protos_count": 234209
+  },
+  "manifest_audit": {
+    "manifest_file": "training_structures_manifest.tsv.gz",
+    "total_active_records": 1072352,
+    "per_pool_records": {
+      "exp_dft_tail_spliced": 11997,
+      "full_mpa_static_train": 580114,
+      "omat24_train_spliced": 60773,
+      "salex_val_static_train": 123500,
+      "tier2_train_combined": 74681,
+      "v27_multi_transmute": 20322,
+      "v40_p3_multi_transmute": 41015,
+      "v50_mptrj_dft_frames_l1": 159950
+    },
+    "non_mp_real_records": 699767,
+    "non_mp_real_wbm_formula_hits_canonical": 0,
+    "non_mp_real_wbm_formula_hits_pymatgen": 0,
+    "non_mp_real_wbm_formula_hits_by_pool": {},
+    "non_mp_real_wbm_formula_hits_pymatgen_by_pool": {},
+    "non_mp_real_wbm_formula_hits_canonical_sample": [],
+    "non_mp_real_wbm_formula_hits_pymatgen_sample": [],
+    "non_mptrj_mp_real_records": 6928,
+    "non_mptrj_mp_real_records_by_pool": {
+      "exp_dft_tail_spliced": 124,
+      "full_mpa_static_train": 6563,
+      "tier2_train_combined": 241
+    },
+    "non_mptrj_mp_wbm_formula_hits_canonical": 0,
+    "non_mptrj_mp_wbm_formula_hits_pymatgen": 0,
+    "non_mptrj_mp_wbm_formula_hits_sample": [],
+    "transmuted_manifest_records": 65212,
+    "transmuted_manifest_wbm_formula_hits_canonical": 0,
+    "transmuted_manifest_wbm_formula_hits_pymatgen": 0,
+    "non_mptrj_plus_synthetic_total_records": 771907,
+    "mptrj_real_records": 300445,
+    "mptrj_real_records_by_pool": {
+      "exp_dft_tail_spliced": 1842,
+      "full_mpa_static_train": 109041,
+      "tier2_train_combined": 29612,
+      "v50_mptrj_dft_frames_l1": 159950
+    },
+    "mptrj_real_wbm_formula_polymorph_candidates_total": 54062,
+    "mptrj_real_wbm_formula_polymorph_candidates_by_pool": {
+      "exp_dft_tail_spliced": 410,
+      "full_mpa_static_train": 20215,
+      "tier2_train_combined": 7772,
+      "v50_mptrj_dft_frames_l1": 25665
+    }
+  },
+  "transmuted_structures_archive_audit": {
+    "archive_file": "transmuted_structures_65212.jsonl.gz",
+    "records_verified": 65212,
+    "matches_manifest_count": true,
+    "unique_reduced_formulas": 64029,
+    "by_pool": {
+      "tier2_train_combined": 3875,
+      "v27_multi_transmute": 20322,
+      "v40_p3_multi_transmute": 41015
+    },
+    "by_k_transmute": {
+      "1": 3875,
+      "2": 17360,
+      "3": 22810,
+      "4": 14764,
+      "5": 6403
+    },
+    "formula_recomputation_mismatches": 0,
+    "gate1_wbm_formula_hits": 0,
+    "gate2_init_wbm_prototype_hits": 0,
+    "gate2_relaxed_wbm_prototype_hits": 0,
+    "zero_wbm_overlap_verified": true
+  },
+  "disk_mp_gate2_prototype_audit": {
+    "enabled": true,
+    "total_mp_formula_matching_frames_checked": 62244,
+    "frames_checked_by_pool": {
+      "exp_dft_tail_spliced:final": 410,
+      "exp_dft_tail_spliced:init": 410,
+      "full_mpa_static_train": 20215,
+      "tier2_train_combined:final": 7772,
+      "tier2_train_combined:init": 7772,
+      "v50_mptrj_dft_frames_l1": 25665
+    },
+    "total_gate2_prototype_hits": 2067,
+    "gate2_prototype_hits_by_pool": {
+      "exp_dft_tail_spliced:final": 35,
+      "exp_dft_tail_spliced:init": 60,
+      "tier2_train_combined:final": 1475,
+      "tier2_train_combined:init": 496,
+      "v50_mptrj_dft_frames_l1": 1
+    },
+    "gate2_prototype_hits_unique_prototype_true": 836,
+    "gate2_prototype_hits_unique_prototype_true_by_pool": {
+      "exp_dft_tail_spliced:final": 27,
+      "exp_dft_tail_spliced:init": 49,
+      "tier2_train_combined:final": 454,
+      "tier2_train_combined:init": 305,
+      "v50_mptrj_dft_frames_l1": 1
+    },
+    "gate2_prototype_hits_unique_prototype_false_only": 1231,
+    "gate2_prototype_hits_unique_prototype_false_only_by_pool": {
+      "exp_dft_tail_spliced:final": 8,
+      "exp_dft_tail_spliced:init": 11,
+      "tier2_train_combined:final": 1021,
+      "tier2_train_combined:init": 191
+    },
+    "gate2_hit_unique_parent_count": 979,
+    "gate2_hit_unique_parent_count_trajectory_pools_union": 978,
+    "gate2_hit_unique_parent_count_by_pool": {
+      "exp_dft_tail_spliced:final": 35,
+      "exp_dft_tail_spliced:init": 60,
+      "tier2_train_combined:final": 885,
+      "tier2_train_combined:init": 346,
+      "v50_mptrj_dft_frames_l1": 1
+    },
+    "gate2_hit_sample_records_by_pool": {
+      "exp_dft_tail_spliced:final": [
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-554465",
+          "parent_id": "mp-554465",
+          "reduced_formula": "F3FeRb",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-555147",
+          "parent_id": "mp-555147",
+          "reduced_formula": "O2Si",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-755820",
+          "parent_id": "mp-755820",
+          "reduced_formula": "NdO2",
+          "hits_wbm_unique_prototype": false
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-752735",
+          "parent_id": "mp-752735",
+          "reduced_formula": "O2Pd",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-1096587",
+          "parent_id": "mp-1096587",
+          "reduced_formula": "PdSc2Tl",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-1215522",
+          "parent_id": "mp-1215522",
+          "reduced_formula": "NiZn",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-25433",
+          "parent_id": "mp-25433",
+          "reduced_formula": "O2Ti",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-34371",
+          "parent_id": "mp-34371",
+          "reduced_formula": "AgS2Sb",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-1096605",
+          "parent_id": "mp-1096605",
+          "reduced_formula": "FeGaRu2",
+          "hits_wbm_unique_prototype": false
+        },
+        {
+          "pool": "exp_dft_tail_spliced:final",
+          "record_id": "mp-21405",
+          "parent_id": "mp-21405",
+          "reduced_formula": "InSe",
+          "hits_wbm_unique_prototype": true
+        }
+      ],
+      "exp_dft_tail_spliced:init": [
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-2330",
+          "parent_id": "mp-2330",
+          "reduced_formula": "Nb2Se3",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-554465",
+          "parent_id": "mp-554465",
+          "reduced_formula": "F3FeRb",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-555147",
+          "parent_id": "mp-555147",
+          "reduced_formula": "O2Si",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-998908",
+          "parent_id": "mp-998908",
+          "reduced_formula": "NTi",
+          "hits_wbm_unique_prototype": false
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-755820",
+          "parent_id": "mp-755820",
+          "reduced_formula": "NdO2",
+          "hits_wbm_unique_prototype": false
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-672337",
+          "parent_id": "mp-672337",
+          "reduced_formula": "Ge3V",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-1185156",
+          "parent_id": "mp-1185156",
+          "reduced_formula": "Ce3La",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-758879",
+          "parent_id": "mp-758879",
+          "reduced_formula": "FFeO2",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-13063",
+          "parent_id": "mp-13063",
+          "reduced_formula": "O3Tb2",
+          "hits_wbm_unique_prototype": false
+        },
+        {
+          "pool": "exp_dft_tail_spliced:init",
+          "record_id": "mp-752735",
+          "parent_id": "mp-752735",
+          "reduced_formula": "O2Pd",
+          "hits_wbm_unique_prototype": true
+        }
+      ],
+      "tier2_train_combined:final": [
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-31_m0_r1",
+          "parent_id": "mp-10013",
+          "reduced_formula": "SSn",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-47_m0_r0",
+          "parent_id": "mp-1001614",
+          "reduced_formula": "C2CoLu",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-48_m0_r1",
+          "parent_id": "mp-1001615",
+          "reduced_formula": "LiSe2Zr",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-53_m0_r0",
+          "parent_id": "mp-1001786",
+          "reduced_formula": "LiS2Sc",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-132_m0_r0",
+          "parent_id": "mp-1002572",
+          "reduced_formula": "LiMnO2",
+          "hits_wbm_unique_prototype": false
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-135_m0_r1",
+          "parent_id": "mp-10026",
+          "reduced_formula": "ScTe",
+          "hits_wbm_unique_prototype": false
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-251_m0_r0",
+          "parent_id": "mp-1006132",
+          "reduced_formula": "Hf3Pb",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-251_m0_r1",
+          "parent_id": "mp-1006132",
+          "reduced_formula": "Hf3Pb",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-319_m0_r0",
+          "parent_id": "mp-1007664",
+          "reduced_formula": "InPd3",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:final",
+          "record_id": "row-319_m0_r1",
+          "parent_id": "mp-1007664",
+          "reduced_formula": "InPd3",
+          "hits_wbm_unique_prototype": true
+        }
+      ],
+      "tier2_train_combined:init": [
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-31_m0_r1",
+          "parent_id": "mp-10013",
+          "reduced_formula": "SSn",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-47_m0_r0",
+          "parent_id": "mp-1001614",
+          "reduced_formula": "C2CoLu",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-48_m0_r1",
+          "parent_id": "mp-1001615",
+          "reduced_formula": "LiSe2Zr",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-53_m0_r0",
+          "parent_id": "mp-1001786",
+          "reduced_formula": "LiS2Sc",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-281_m0_r0",
+          "parent_id": "mp-10064",
+          "reduced_formula": "O2Si",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-319_m0_r0",
+          "parent_id": "mp-1007664",
+          "reduced_formula": "InPd3",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-319_m0_r1",
+          "parent_id": "mp-1007664",
+          "reduced_formula": "InPd3",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-438_m0_r0",
+          "parent_id": "mp-1008677",
+          "reduced_formula": "O2Ti",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-438_m0_r1",
+          "parent_id": "mp-1008677",
+          "reduced_formula": "O2Ti",
+          "hits_wbm_unique_prototype": true
+        },
+        {
+          "pool": "tier2_train_combined:init",
+          "record_id": "row-496_m0_r0",
+          "parent_id": "mp-1008925",
+          "reduced_formula": "FeLiP",
+          "hits_wbm_unique_prototype": true
+        }
+      ],
+      "v50_mptrj_dft_frames_l1": [
+        {
+          "pool": "v50_mptrj_dft_frames_l1",
+          "record_id": "mp-999539#frame159964",
+          "parent_id": "mp-999539",
+          "reduced_formula": "MnO",
+          "hits_wbm_unique_prototype": true
+        }
+      ]
+    },
+    "gate2_hit_sample_records": [
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-2330",
+        "parent_id": "mp-2330",
+        "reduced_formula": "Nb2Se3",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-554465",
+        "parent_id": "mp-554465",
+        "reduced_formula": "F3FeRb",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-554465",
+        "parent_id": "mp-554465",
+        "reduced_formula": "F3FeRb",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-555147",
+        "parent_id": "mp-555147",
+        "reduced_formula": "O2Si",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-555147",
+        "parent_id": "mp-555147",
+        "reduced_formula": "O2Si",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-998908",
+        "parent_id": "mp-998908",
+        "reduced_formula": "NTi",
+        "hits_wbm_unique_prototype": false
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-755820",
+        "parent_id": "mp-755820",
+        "reduced_formula": "NdO2",
+        "hits_wbm_unique_prototype": false
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-755820",
+        "parent_id": "mp-755820",
+        "reduced_formula": "NdO2",
+        "hits_wbm_unique_prototype": false
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-672337",
+        "parent_id": "mp-672337",
+        "reduced_formula": "Ge3V",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-1185156",
+        "parent_id": "mp-1185156",
+        "reduced_formula": "Ce3La",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-758879",
+        "parent_id": "mp-758879",
+        "reduced_formula": "FFeO2",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-13063",
+        "parent_id": "mp-13063",
+        "reduced_formula": "O3Tb2",
+        "hits_wbm_unique_prototype": false
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-752735",
+        "parent_id": "mp-752735",
+        "reduced_formula": "O2Pd",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-752735",
+        "parent_id": "mp-752735",
+        "reduced_formula": "O2Pd",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-1096587",
+        "parent_id": "mp-1096587",
+        "reduced_formula": "PdSc2Tl",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-1096587",
+        "parent_id": "mp-1096587",
+        "reduced_formula": "PdSc2Tl",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-1215522",
+        "parent_id": "mp-1215522",
+        "reduced_formula": "NiZn",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-1215522",
+        "parent_id": "mp-1215522",
+        "reduced_formula": "NiZn",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-1183752",
+        "parent_id": "mp-1183752",
+        "reduced_formula": "Co3Cu",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-25433",
+        "parent_id": "mp-25433",
+        "reduced_formula": "O2Ti",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-25433",
+        "parent_id": "mp-25433",
+        "reduced_formula": "O2Ti",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-1225676",
+        "parent_id": "mp-1225676",
+        "reduced_formula": "Cu3Te2",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-34371",
+        "parent_id": "mp-34371",
+        "reduced_formula": "AgS2Sb",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:final",
+        "record_id": "mp-34371",
+        "parent_id": "mp-34371",
+        "reduced_formula": "AgS2Sb",
+        "hits_wbm_unique_prototype": true
+      },
+      {
+        "pool": "exp_dft_tail_spliced:init",
+        "record_id": "mp-601820",
+        "parent_id": "mp-601820",
+        "reduced_formula": "CoFe3",
+        "hits_wbm_unique_prototype": true
+      }
+    ]
+  },
+  "elapsed_sec": 106.2
+}

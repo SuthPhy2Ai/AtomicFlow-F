@@ -1,6 +1,12 @@
 {
   "model": "AtomicFlow-F (V5.3c Standard)",
   "protocol": "Matbench Discovery 1.4.0 Official PhononDB-103 Wigner-RTA (300 K, 0.03 A, 0 Teacher Calls)",
+  "unified_release_checkpoint": "autonomous_champion.pt",
+  "unified_release_checkpoint_sha256": "acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b",
+  "run_checkpoint_file": "l1_healed_10l_pes.pt",
+  "run_checkpoint_sha256": "38a1ee3923bb31c36dd4f8bc557c9f9d20eac8b6815cb9cea5803c6d0af00db1",
+  "pes_state_dict_sha256": "c405754d6b971c0282b94a9ae2220eab4c5f24d88bcaa4f214119a6c2112e5fa",
+  "pes_weight_parity_vs_unified_release": "0-ULP bit-identical across all 556 PES tensors (max_abs_diff = 0.0); autonomous_champion.pt dry-run verified via official scripts/run_phonons.py",
   "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
   "checkpoint_params_unique": 62248732,
   "is_full_official_103": true,

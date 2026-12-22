@@ -1,0 +1,109 @@
+{
+  "model": "AtomicFlow-F (V5.3c Standard)",
+  "protocol": "Matbench Discovery 1.4.0 Official 20 ps NVT Molecular Dynamics (scripts/run_md.py + scripts/evals/md.py, DynaMat v1.0, 0 Teacher Calls)",
+  "checkpoint_sha256": "acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b",
+  "locked_energy_sha256": "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c",
+  "pred_file": "2026-12-22-md-metrics.csv.gz",
+  "pred_file_size_bytes": 1107,
+  "pred_file_md5": "325cb4a1f39e0b4098bec5b2c9ff834e",
+  "pred_file_sha256": "a6e1670a65679f9252ac34c9ad70bcfec52d97044c5a95c252a7f7117cbb5e17",
+  "n_systems": 8,
+  "n_completed_20ps": 8,
+  "metrics": {
+    "rdf_error": 2.5127,
+    "adf_error": 1.0737,
+    "vdos_error": 5.0074,
+    "pressure_mae": 0.1823,
+    "pressure_wasserstein": 0.1966,
+    "pressure_error": 26.5824,
+    "n_systems": 8
+  },
+  "cost": {
+    "source": "runner",
+    "hardware": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "device": "cuda",
+    "dtype": "float32",
+    "acceleration": [
+      "openequivariance"
+    ],
+    "n_processes": 5,
+    "run_time_sec": 47555.81,
+    "load_time_sec": 125.89,
+    "max_rss_gb": 6.035,
+    "max_gpu_mem_gb": 6.5
+  },
+  "per_system": {
+    "CsSnI3_500K_Ivor_VASP": {
+      "rdf_error": 2.2158394636111014,
+      "adf_error": 1.0143257776774373,
+      "vdos_error": 3.553231214128699,
+      "pressure_mae": 0.006281576132922684,
+      "pressure_wasserstein": 0.010735477684450472,
+      "pressure_error": 14.050007268498327,
+      "rollout_duration_fs": 20000.0
+    },
+    "bulkAg_600K_Kapil": {
+      "rdf_error": 1.0171243883846852,
+      "adf_error": 0.5074004818310478,
+      "vdos_error": 6.103824815275348,
+      "pressure_mae": 0.22041491202997765,
+      "pressure_wasserstein": 0.22041491202997782,
+      "pressure_error": 32.84563970317351,
+      "rollout_duration_fs": 20000.0
+    },
+    "TiSe2_400K_Ivor_VASP": {
+      "rdf_error": 3.64065413536565,
+      "adf_error": 1.4951848304051794,
+      "vdos_error": 7.5132361327414525,
+      "pressure_mae": 0.009463465211070027,
+      "pressure_wasserstein": 0.02689038151382883,
+      "pressure_error": 16.20005832604258,
+      "rollout_duration_fs": 20000.0
+    },
+    "bulkAu_1500K_Kapil": {
+      "rdf_error": 2.3058441465208745,
+      "adf_error": 1.6391646271978861,
+      "vdos_error": 4.144397790946738,
+      "pressure_mae": 1.0611514547226584,
+      "pressure_wasserstein": 1.061151454722656,
+      "pressure_error": 68.04378716909638,
+      "rollout_duration_fs": 20000.0
+    },
+    "bulkCu_1000K_Kapil": {
+      "rdf_error": 2.239814636344589,
+      "adf_error": 2.0685310382211286,
+      "vdos_error": 4.9049588919956,
+      "pressure_mae": 0.06139933860918401,
+      "pressure_wasserstein": 0.06937213531383152,
+      "pressure_error": 10.767854323456662,
+      "rollout_duration_fs": 20000.0
+    },
+    "bulkLiMgAlZnSn_900K_J_Schmidt_VASP": {
+      "rdf_error": 1.866367510807004,
+      "adf_error": 0.5634760017399096,
+      "vdos_error": 1.5381450876272083,
+      "pressure_mae": 0.0264343157836906,
+      "pressure_wasserstein": 0.03154478229309224,
+      "pressure_error": 28.056234718826406,
+      "rollout_duration_fs": 20000.0
+    },
+    "bulkLiMgAlZnSn_600K_J_Schmidt_VASP": {
+      "rdf_error": 2.5103707083701283,
+      "adf_error": 0.5476568727607731,
+      "vdos_error": 4.923148878295377,
+      "pressure_mae": 0.05415931869875773,
+      "pressure_wasserstein": 0.05415931869875781,
+      "pressure_error": 32.97966401414677,
+      "rollout_duration_fs": 20000.0
+    },
+    "bulkMoS2_300K_NO-VdW_J.Kioseoglou_VASP": {
+      "rdf_error": 4.305226015599894,
+      "adf_error": 0.7540639032585833,
+      "vdos_error": 7.378135767591246,
+      "pressure_mae": 0.019451414821928914,
+      "pressure_wasserstein": 0.09854339641365133,
+      "pressure_error": 9.715789473684211,
+      "rollout_duration_fs": 20000.0
+    }
+  }
+}

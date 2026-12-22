@@ -104,11 +104,13 @@ def test_static_import_security_and_hygiene_audit() -> None:
     forbidden_everywhere = {"prophet"}
     forbidden_in_runtime = {"prophet", "matscipy", "torch_geometric"}
 
-    for py_file in sorted(pkg_root.rglob("*.py")):
-        rel = py_file.relative_to(pkg_root)
-        # Training-only data-prep helpers (prophet_flow/data/) may use optional [train] deps
-        # such as matscipy; inference/runtime packages must NEVER import matscipy or torch_geometric.
-        forbidden = forbidden_everywhere if rel.parts[0] == "data" else forbidden_in_runtime
+    for py_file in sorted(pkg_root.rglob("*.py")) + sorted((REPO_ROOT / "scripts").rglob("*.py")):
+        in_pkg = py_file.is_relative_to(pkg_root)
+        rel = py_file.relative_to(pkg_root) if in_pkg else py_file.relative_to(REPO_ROOT)
+        # Training-only data-prep helpers (prophet_flow/data/ and scripts/) may use optional [train]
+        # deps such as matscipy; inference/runtime packages must NEVER import matscipy or torch_geometric,
+        # and NO file anywhere in the repo may import external `prophet`.
+        forbidden = forbidden_everywhere if (not in_pkg or rel.parts[0] == "data") else forbidden_in_runtime
         src = py_file.read_text(encoding="utf-8")
         tree = ast.parse(src, filename=str(py_file))
         for node in ast.walk(tree):
@@ -134,16 +136,26 @@ def test_static_import_security_and_hygiene_audit() -> None:
         text = path.read_text(encoding="utf-8")
         assert "weights_only=False" not in text, f"Found weights_only=False in {path.relative_to(REPO_ROOT)}"
 
-    # Verify no internal workflow/user leaks in tracked docs, configs, README, and package.
-    leak_pat = re.compile(
-        r"RULE\[user_global\]|@supervisor|@critic|@flow-distill|@data-physics|sutianhao|antigravity"
-    )
-    text_exts = {".py", ".sh", ".md", ".yaml", ".yml", ".txt", ".toml", ".html"}
+    # Verify no internal workflow/user leaks in tracked docs, configs, results, tests, pyproject, README, and package.
+    leak_terms = [
+        "RULE" + "[user_global]",
+        "@" + "supervisor",
+        "@" + "critic",
+        "@" + "flow-distill",
+        "@" + "data-physics",
+        "sutian" + "hao",
+        "anti" + "gravity",
+    ]
+    leak_pat = re.compile("|".join(re.escape(t) for t in leak_terms))
+    text_exts = {".py", ".sh", ".md", ".yaml", ".yml", ".txt", ".toml", ".html", ".json"}
     scan_targets = [
         REPO_ROOT / "README.md",
+        REPO_ROOT / "pyproject.toml",
         *sorted((REPO_ROOT / "docs").rglob("*")),
         *sorted((REPO_ROOT / "configs").rglob("*.yaml")),
+        *sorted((REPO_ROOT / "results").rglob("*")),
         *sorted((REPO_ROOT / "scripts").rglob("*")),
+        *sorted((REPO_ROOT / "tests").rglob("*")),
         *sorted(pkg_root.rglob("*.py")),
     ]
     for path in scan_targets:
@@ -277,3 +289,291 @@ def test_released_checkpoint_loads_with_weights_only_true() -> None:
     assert int(payload.get("macro_steps", -1)) == 2
     assert int(payload.get("micro_steps", -1)) == 3
     assert payload.get("locked_energy_sha256")
+
+
+def test_data_prep_scripts_syntax_and_zero_cluster_paths() -> None:
+    dp_dir = REPO_ROOT / "scripts" / "data_prep"
+    expected = {
+        "06_generate_hard_regime_trajectories.py",
+        "09_build_full_mpa_static_base.py",
+        "10_pilot_dft_tail_splicing.py",
+        "10_verify_zero_wbm_leakage.py",
+        "12_build_omat24_spliced_lmdb.py",
+        "20_build_multi_element_transmute.py",
+        "audit_independent_parent_crystals.py",
+        "export_training_manifest.py",
+        "verify_wbm_overlap_from_manifest.py",
+    }
+    found = {p.name for p in dp_dir.glob("*.py")}
+    assert expected.issubset(found), f"Missing data_prep scripts: {expected - found}"
+
+    abs_path_pat = re.compile(r"(?<![:/])/(?:data|home|Users|mnt|scratch|workspace)/[a-zA-Z0-9_-]+/")
+    for py_file in sorted(dp_dir.glob("*.py")):
+        src = py_file.read_text(encoding="utf-8")
+        ast.parse(src, filename=str(py_file))
+        m = abs_path_pat.search(src)
+        assert m is None, f"Hardcoded cluster path {m.group(0)!r} in scripts/data_prep/{py_file.name}"
+
+
+def test_manifest_and_wbm_overlap_audit_jsons_consistent() -> None:
+    mf_sum_p = REPO_ROOT / "results" / "manifest_export_summary.json"
+    audit_p = REPO_ROOT / "results" / "wbm_overlap_audit_manifest.json"
+    sums_p = REPO_ROOT / "results" / "RELEASE_SHA256SUMS.txt"
+
+    mf_sum = json.loads(mf_sum_p.read_text("utf-8"))
+    audit = json.loads(audit_p.read_text("utf-8"))
+    sums_txt = sums_p.read_text("utf-8")
+
+    totals = mf_sum["totals"]
+    assert totals["total_active_records_8_pools"] == 1_072_352
+    assert totals["unique_parent_crystals"] == 725_317
+    assert totals["total_active_transmuted_records"] == 65_212
+    assert mf_sum["transmuted_breakdown"]["unique_transmute_seed_parents_union"] == 57_233
+    assert sum(mf_sum["transmuted_breakdown"]["by_pool"].values()) == 65_212
+    assert sum(mf_sum["transmuted_breakdown"]["by_k_transmute"].values()) == 65_212
+    assert sum(mf_sum["transmuted_breakdown"]["by_parent_family"].values()) == 65_212
+
+    assert audit["strict_zero_leakage_passed"] is True
+    ma = audit["manifest_audit"]
+    assert ma["total_active_records"] == 1_072_352
+    assert ma["non_mp_real_records"] == 699_767
+    assert ma["non_mptrj_mp_real_records"] == 6_928
+    assert ma["transmuted_manifest_records"] == 65_212
+    assert ma["non_mptrj_plus_synthetic_total_records"] == 771_907
+    assert ma["mptrj_real_records"] == 300_445
+    assert (
+        ma["non_mp_real_records"]
+        + ma["non_mptrj_mp_real_records"]
+        + ma["transmuted_manifest_records"]
+        + ma["mptrj_real_records"]
+        == 1_072_352
+    )
+    assert ma["non_mp_real_wbm_formula_hits_canonical"] == 0
+    assert ma["non_mp_real_wbm_formula_hits_pymatgen"] == 0
+    assert ma["non_mp_real_wbm_formula_hits_pymatgen_sample"] == []
+    assert ma["non_mptrj_mp_wbm_formula_hits_canonical"] == 0
+    assert ma["non_mptrj_mp_wbm_formula_hits_pymatgen"] == 0
+    assert ma["transmuted_manifest_wbm_formula_hits_canonical"] == 0
+    assert ma["transmuted_manifest_wbm_formula_hits_pymatgen"] == 0
+
+    ta = audit["transmuted_structures_archive_audit"]
+    assert ta["records_verified"] == 65_212
+    assert ta["matches_manifest_count"] is True
+    assert ta["formula_recomputation_mismatches"] == 0
+    assert ta["gate1_wbm_formula_hits"] == 0
+    assert ta["gate2_init_wbm_prototype_hits"] == 0
+    assert ta["gate2_relaxed_wbm_prototype_hits"] == 0
+    assert ta["zero_wbm_overlap_verified"] is True
+
+    dg2 = audit["disk_mp_gate2_prototype_audit"]
+    assert dg2["enabled"] is True
+    assert dg2["gate2_prototype_hits_by_pool"].get("full_mpa_static_train", 0) == 0
+    assert (
+        dg2["gate2_prototype_hits_unique_prototype_true"]
+        + dg2["gate2_prototype_hits_unique_prototype_false_only"]
+        == dg2["total_gate2_prototype_hits"]
+    )
+
+    for fname, meta in mf_sum["exported_artifacts"].items():
+        assert f"{meta['sha256']}  {fname}" in sums_txt, f"Missing SHA256 for {fname} in RELEASE_SHA256SUMS.txt"
+
+
+def test_official_diatomics_and_md_jsons_consistent() -> None:
+    diat_p = REPO_ROOT / "results" / "official_diatomics_summary.json"
+    md_p = REPO_ROOT / "results" / "official_md_summary.json"
+    sums_txt = (REPO_ROOT / "results" / "RELEASE_SHA256SUMS.txt").read_text("utf-8")
+
+    diat = json.loads(diat_p.read_text("utf-8"))
+    md = json.loads(md_p.read_text("utf-8"))
+
+    expected_ckpt = "acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b"
+    expected_trunk = "98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c"
+    assert diat["checkpoint_sha256"] == expected_ckpt
+    assert diat["locked_energy_sha256"] == expected_trunk
+    assert diat["n_curves_predicted"] == 87
+    cov = diat["metrics"]["pbe_vib_freq_coverage"]
+    assert cov["n_valid"] == 81 and cov["n_eligible"] == 81
+    assert cov["failed_elements"] == [] and cov["missing_elements"] == []
+    assert f"{diat['pred_file_sha256']}  {diat['pred_file']}" in sums_txt
+
+    assert md["checkpoint_sha256"] == expected_ckpt
+    assert md["locked_energy_sha256"] == expected_trunk
+    assert md["n_systems"] == 8 and md["n_completed_20ps"] == 8
+    assert len(md["per_system"]) == 8
+    for sys_name, row in md["per_system"].items():
+        assert row["rollout_duration_fs"] >= 20000.0, f"{sys_name} did not finish 20 ps"
+    assert f"{md['pred_file_sha256']}  {md['pred_file']}" in sums_txt
+
+
+def test_export_and_verify_manifest_helpers_offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import gzip
+    import importlib
+
+    dp_dir = REPO_ROOT / "scripts" / "data_prep"
+    monkeypatch.syspath_prepend(str(dp_dir))
+
+    # Importing data-prep scripts must NEVER clobber CUDA_VISIBLE_DEVICES.
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "sentinel_gpu_7")
+    for mod_name in (
+        "09_build_full_mpa_static_base",
+        "10_verify_zero_wbm_leakage",
+        "export_training_manifest",
+        "verify_wbm_overlap_from_manifest",
+    ):
+        if mod_name in sys.modules:
+            importlib.reload(sys.modules[mod_name])
+        else:
+            importlib.import_module(mod_name)
+        assert os.environ.get("CUDA_VISIBLE_DEVICES") == "sentinel_gpu_7", f"{mod_name} clobbered CUDA_VISIBLE_DEVICES"
+
+    etm = importlib.import_module("export_training_manifest")
+    vwo = importlib.import_module("verify_wbm_overlap_from_manifest")
+
+    assert etm.resolve_parent("r3m_alex<agm004961548>_k3_HgK2S6Tb_r0", {}) == ("Alexandria", "agm_id", "agm004961548")
+    assert etm.resolve_parent("omat24<agm001234567_0_1>", {}) == ("Alexandria", "agm_id", "agm001234567")
+    assert etm.resolve_parent("row-42_m0_r1", {42: "mp-149"}) == ("MP", "mp_id", "mp-149")
+    assert etm.resolve_parent("row-99_m0_r0", {}) == ("MP", "mp15w_unlabeled_row", "mp15w_nompid_99")
+    assert etm.resolve_parent("mp-1234", {}) == ("MP", "mp_id", "mp-1234")
+    args = etm.parse_args(["--out-dir", str(tmp_path / "out")])
+    assert args.out_dir == tmp_path / "out"
+
+    # End-to-end offline export -> deterministic gzip check -> verify pass + overlap/empty-archive failure checks.
+    lmdb = pytest.importorskip("lmdb")
+    lz4_frame = pytest.importorskip("lz4.frame")
+    msgpack = pytest.importorskip("msgpack")
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
+    np = pytest.importorskip("numpy")
+
+    ds_root = tmp_path / "data_store"
+    pool_dir = ds_root / "tier2_hard_regime" / "lmdb_train_combined"
+    pool_dir.mkdir(parents=True)
+
+    cell = np.diag([4.0, 4.0, 4.0]).astype(np.float32)
+    frac = np.array([[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]], dtype=np.float32)
+    cells = np.stack([cell, cell], axis=0)
+    fracs = np.stack([frac, frac], axis=0)
+
+    records = [
+        ("alex<agm0000001>_m0_r0", "salex_clean", 0, 221, [14, 14], 0),  # Si (non-MP real)
+        ("mp-100001_m0_r0", "mp15w_non_mptrj_gate1", 0, 221, [13, 13], 0),  # Al (non-MPtrj MP)
+        ("r3m_alex<agm0000001>_k2_CuZn_r0", "multi_transmute_v27", 5, 221, [29, 30], 2),  # CuZn (transmuted)
+        ("mp-100002_m0_r0", "mptrj", 0, 221, [26, 26], 0),  # Fe (standard MPtrj)
+    ]
+    env = lmdb.open(str(pool_dir / "trajectories.lmdb"), subdir=False, map_size=16 * 1024 * 1024)
+    meta_rows = []
+    with env.begin(write=True) as txn:
+        for i, (tid, src, cm, spg, z_list, k_tr) in enumerate(records):
+            rec = {
+                "traj_id": tid,
+                "source_dataset": src,
+                "climb_mode": cm,
+                "k_transmute": k_tr,
+                "num_atoms": len(z_list),
+                "atomic_numbers": np.asarray(z_list, dtype=np.int16).tobytes(),
+                "cells": cells.tobytes(),
+                "frac_coords": fracs.tobytes(),
+            }
+            txn.put(f"{i:09d}".encode("ascii"), lz4_frame.compress(msgpack.packb(rec, use_bin_type=True)))
+            meta_rows.append(
+                {
+                    "idx": i,
+                    "traj_id": tid,
+                    "source_dataset": src,
+                    "climb_mode": cm,
+                    "spg_end": spg,
+                    "num_atoms": len(z_list),
+                }
+            )
+        txn.put(b"__len__", str(len(records)).encode("ascii"))
+    env.close()
+    pq.write_table(pa.Table.from_pylist(meta_rows), pool_dir / "meta_index.parquet")
+
+    out1 = tmp_path / "exp1"
+    out2 = tmp_path / "exp2"
+    sum1 = etm.export_all(ds_root, None, None, None, out1, strict_v53c_assertions=False)
+    sum2 = etm.export_all(ds_root, None, None, None, out2, strict_v53c_assertions=False)
+    assert sum1["totals"]["total_active_records_8_pools"] == 4
+    assert sum1["totals"]["total_active_transmuted_records"] == 1
+    assert sum1["transmuted_breakdown"]["unique_transmute_seed_parents_union"] == 1
+    # Deterministic mtime=0 gzip hashes must match across independent runs.
+    for fname in sum1["exported_artifacts"]:
+        assert sum1["exported_artifacts"][fname]["sha256"] == sum2["exported_artifacts"][fname]["sha256"]
+
+    # Mini WBM summary with an unrelated formula (AuPt) -> clean pass.
+    wbm_dir = tmp_path / "wbm"
+    wbm_dir.mkdir()
+    wbm_sum = wbm_dir / "mini-wbm-summary.csv.gz"
+    wbm_m1 = wbm_dir / "mini-moyo-1e2.csv.gz"
+    wbm_m5 = wbm_dir / "mini-moyo-1e5.csv.gz"
+    with gzip.open(wbm_sum, "wt", encoding="utf-8") as fh:
+        fh.write("material_id,formula,unique_prototype,protostructure_spglib,protostructure_spglib_initial_structure\n")
+        fh.write("wbm-1-1,AuPt,True,AB_cP2_221_a_b:Au-Pt,AB_cP2_221_a_b:Au-Pt\n")
+    for mp_p in (wbm_m1, wbm_m5):
+        with gzip.open(mp_p, "wt", encoding="utf-8") as fh:
+            fh.write("material_id,spg_num,wyckoff_symbols\n")
+
+    rep_ok = vwo.run_verification(
+        manifest_tsv_gz=out1 / "training_structures_manifest.tsv.gz",
+        transmuted_jsonl_gz=out1 / "transmuted_structures_65212.jsonl.gz",
+        wbm_summary_csv=wbm_sum,
+        wbm_moyo_1e2_csv=wbm_m1,
+        wbm_moyo_1e5_csv=wbm_m5,
+        out_json=tmp_path / "audit_ok.json",
+        data_store=ds_root,
+        workers=1,
+    )
+    assert rep_ok["strict_zero_leakage_passed"] is True
+    assert rep_ok["manifest_audit"]["non_mp_real_records"] == 1
+    assert rep_ok["manifest_audit"]["non_mptrj_mp_real_records"] == 1
+    assert rep_ok["manifest_audit"]["transmuted_manifest_records"] == 1
+    assert rep_ok["manifest_audit"]["mptrj_real_records"] == 1
+    assert rep_ok["transmuted_structures_archive_audit"]["zero_wbm_overlap_verified"] is True
+
+    # Empty transmuted archive MUST fail (no false pass).
+    empty_tr = tmp_path / "empty_tr.jsonl.gz"
+    with gzip.open(empty_tr, "wt", encoding="utf-8") as fh:
+        fh.write("")
+    rep_empty = vwo.run_verification(
+        manifest_tsv_gz=out1 / "training_structures_manifest.tsv.gz",
+        transmuted_jsonl_gz=empty_tr,
+        wbm_summary_csv=wbm_sum,
+        wbm_moyo_1e2_csv=wbm_m1,
+        wbm_moyo_1e5_csv=wbm_m5,
+        out_json=tmp_path / "audit_empty.json",
+        data_store=None,
+        workers=1,
+    )
+    assert rep_empty["transmuted_structures_archive_audit"]["zero_wbm_overlap_verified"] is False
+    assert rep_empty["strict_zero_leakage_passed"] is False
+
+    # Injected WBM overlap (CuZn in WBM) MUST fail and exit non-zero in main().
+    wbm_hit = wbm_dir / "mini-wbm-hit.csv.gz"
+    with gzip.open(wbm_hit, "wt", encoding="utf-8") as fh:
+        fh.write("material_id,formula,unique_prototype,protostructure_spglib,protostructure_spglib_initial_structure\n")
+        fh.write("wbm-1-2,CuZn,True,AB_cP2_221_a_b:Cu-Zn,AB_cP2_221_a_b:Cu-Zn\n")
+    with pytest.raises(SystemExit) as exc_info:
+        vwo.main(
+            [
+                "--manifest-tsv-gz",
+                str(out1 / "training_structures_manifest.tsv.gz"),
+                "--transmuted-jsonl-gz",
+                str(out1 / "transmuted_structures_65212.jsonl.gz"),
+                "--wbm-summary-csv",
+                str(wbm_hit),
+                "--wbm-moyo-1e2-csv",
+                str(wbm_m1),
+                "--wbm-moyo-1e5-csv",
+                str(wbm_m5),
+                "--workers",
+                "1",
+                "--out-json",
+                str(tmp_path / "audit_hit.json"),
+            ]
+        )
+    assert exc_info.value.code == 1
+    rep_hit = json.loads((tmp_path / "audit_hit.json").read_text(encoding="utf-8"))
+    assert rep_hit["strict_zero_leakage_passed"] is False
+    assert rep_hit["transmuted_structures_archive_audit"]["gate1_wbm_formula_hits"] == 1
+
+
