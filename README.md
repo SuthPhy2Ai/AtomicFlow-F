@@ -8,57 +8,14 @@
 [![Phonons](https://img.shields.io/static/v1?label=PhononDB-103%20%CE%BA_SRME&message=0.0876&color=f59e0b)](#matbench-discovery-results)
 [![License](https://img.shields.io/static/v1?label=License&message=MIT%20%2F%20CC-BY-4.0&color=64748b)](#authors--license)
 
-**AtomicFlow-F** is the unified **Energy + Conservative Force** (`targets: EFS_G`) release of **AtomicFlow** (`V5.3c`, 62.25M unique parameters; no external teacher calls at inference). A single frozen 10-layer O(3)-equivariant `Seq-ASVD` potential energy surface (PES) trunk is shared zero-copy with two lightweight geometric flow adapters:
+**AtomicFlow-F** is the unified **Energy + Conservative Force** (`targets: EFS_G`) release of **AtomicFlow** (`V5.3c`, 62.25M unique parameters; no external teacher calls at inference). A single frozen 10-layer O(3)-equivariant `Seq-ASVD` potential energy surface (PES) trunk is shared zero-copy with two lightweight geometric flow adapters.
 
-- **WBM Discovery & Geometry Optimization (5-Step Force-Free Flow + Terminal Readout)**: Starting from each unrelaxed crystal, AtomicFlow-F executes **5 forward-only flow updates** (Macro `K = 2` + Riemannian Micro `K = 3`, `n_steps: 5`, `converged: null`, 0 FIRE steps) followed by **1 single-point terminal readout** (~6.5–9.7 ms/crystal on one GPU).
+![AtomicFlow-F Force-Free Quotient-Manifold Flow and Shared Conservative E+F Architecture](assets/Fig_ForceFree_Paradigm.png)
+
+*Unified `62.25M` architecture: a frozen 10-layer O(3)-equivariant `Seq-ASVD` conservative PES trunk (`6` of `10` layers shared zero-copy, `58` scalar `0e` SVD blocks) drives both 5-pass force-free quotient-manifold relaxation (Macro `K = 2` + SPD Riemannian Micro `K = 3` → `1` terminal energy readout) and exact conservative forces (`F = -∇E`) and virial stress (`σ`) for anharmonic phonons, MD, and diatomics.*
+
+- **WBM Discovery & Geometry Optimization (5-Step Force-Free Flow + Terminal Readout)**: Starting from each unrelaxed crystal, AtomicFlow-F executes **5 forward-only flow updates** (Macro `K = 2` + Riemannian Micro `K = 3`, `n_steps: 5`, `converged: null`, 0 FIRE steps) followed by **1 single-point terminal readout** (~6.5–9.7 ms/crystal on one GPU; Unique Prototypes **CPS = 0.9177**, **F1 = 0.9222**).
 - **Unified Conservative `EFS_G` Interface (`AtomicFlowCalculator`)**: Exposes exact conservative forces (**F** = −∇*E*) and Born-Huang virial stress (**σ**) from the same checkpoint via ASE [`AtomicFlowCalculator`](prophet_flow/calculator.py) for force-based benchmarks (**Phonons** — PhononDB-103 κ<sub>SRME</sub> = **0.0876**, **0 / 103** imaginary modes — **MD**, and **Diatomics**).
-
-### Matbench Discovery Submission Protocol
-
-| Benchmark Task | Execution Path (Unified 62.25M Checkpoint) | Relaxation Steps | Force-Driven Relaxation (FIRE / L-BFGS) |
-| :--- | :--- | :---: | :---: |
-| **WBM Discovery (`IS2RE-SR`) & Geo Opt** | [`AtomicFlowRelaxer`](prophet_flow/relaxer.py) — 2 Macro + 3 Micro force-free flow updates + 1 terminal readout | `n_steps: 5`, `converged: null` | **None (0 steps)** |
-| **Phonons (`PhononDB-103`), MD, Diatomics** | [`AtomicFlowCalculator`](prophet_flow/calculator.py) — exact conservative `EFS_G` (`F = -∇E`, `σ`) via shared ASE runners | Single-point / runner-driven | N/A (PES force/stress evaluation) |
-
----
-
-## Matbench Discovery Results
-
-All metrics below are evaluated with the official `matbench-discovery` v1.4.0 protocol (`pymatgen 2026.12.15`, `moyopy 0.22.0`, `phono3py 3.30.0` 0.03 Å 300 K Wigner-RTA, homonuclear diatomics H–U, and 20 ps NVT DynaMat v1.0 MD) on the single unified `62.25M` checkpoint (`autonomous_champion.pt`) across all **256,963 WBM** crystals, **103 / 103 PhononDB-103** structures, **87 / 87** supported homonuclear diatomics, and **8 / 8** DynaMat v1.0 MD systems.
-
-### Primary Mode: 5-Step Force-Free Flow + Terminal Readout (0 FIRE)
-
-| Task / Metric | Unique Prototypes (215,488) | Full Test Set (256,963) |
-| :--- | :---: | :---: |
-| **CPS (Combined Performance Score) ↑** | **0.9177** *(yaml: 0.9176)* | **0.9082** |
-| **PhononDB-103 κ<sub>SRME</sub> ↓** | **0.0876** *(0 / 103 imaginary)* | **0.0876** *(W₁ = 0.0300 THz)* |
-| **PhononDB-103 κ<sub>SRE</sub> / κ<sub>SRD</sub>** | 4.02% / +0.0028 | 4.02% / +0.0028 *(0 broken sym.)* |
-| **Discovery F1 ↑** | **0.9222** | **0.9031** |
-| **Discovery DAF ↑** | 6.192 | 5.556 |
-| **Precision / Recall / Accuracy ↑** | 94.26% / 90.26% / 97.68% | 92.30% / 88.41% / 96.85% |
-| **Discovery MAE ↓** *(eV/atom)* | 0.0204 | 0.0203 |
-| **Discovery RMSE ↓** *(eV/atom)* | 0.0709 | 0.0708 |
-| **Discovery R² ↑** | **0.8521** | **0.8456** |
-| **Geo Opt RMSD AUC ↑** *(moyopy 0.22.0)* | **0.7415** | **0.7415** |
-| **Symmetry Match (Σ = 10⁻² / 10⁻⁵) ↑** | **81.35%** / 45.24% | **81.35%** / 45.24% |
-
-$$
-\mathrm{CPS} = 0.5 \cdot F_1 + 0.1 \cdot \text{RMSD-AUC} + 0.4 \cdot \left(1 - \frac{\kappa_{\mathrm{SRME}}}{2}\right)
-$$
-
-- **Audited Official JSON Artifacts**: [`results/`](results/) (WBM discovery, geometry optimization, PhononDB-103, homonuclear diatomics, 20 ps NVT MD, and WBM training-overlap audit)
-
-### Official Shared-Runner `EFS_G` Benchmarks (`AtomicFlowCalculator`)
-
-Evaluated with the upstream `matbench-discovery` v1.4.0 shared runners (`scripts/run_diatomics.py`, `scripts/run_md.py` + `scripts/evals/md.py`, and `scripts/run_phonons.py`) backed by [`AtomicFlowCalculator`](prophet_flow/calculator.py) (`targets: EFS_G`):
-
-| Shared-Runner Benchmark | Coverage / Completion | Key Official Metrics (`matbench-discovery 1.4.0`) | Audited Summary |
-| :--- | :---: | :--- | :--- |
-| **Phonons (`PhononDB-103`)** | **103 / 103** *(0 failed, 0 imaginary)* | κ<sub>SRME</sub> = **0.0876**, κ<sub>SRE</sub> = 4.02%, κ<sub>SRD</sub> = +0.0028, W₁ = 0.0300 THz | [`official_phonondb103_summary.json`](results/official_phonondb103_summary.json) |
-| **Molecular Dynamics (20 ps NVT, DynaMat v1.0)** | **8 / 8** *(all 20,000 fs, 0 blow-ups)* | RDF err = **2.5127**, ADF err = **1.0737**, vDOS err = **5.0074**, P<sub>MAE</sub> = **0.1823 GPa**, P<sub>W1</sub> = 0.1966 GPa, P<sub>err</sub> = 26.58% | [`official_md_summary.json`](results/official_md_summary.json) |
-| **Homonuclear Diatomics (H–U)** | **87 / 87** supported *(81 / 81 eligible ω<sub>vib</sub>, 0 failed)* | E<sub>MAE</sub> = **0.2650 eV**, F<sub>MAE</sub> = **0.5324 eV/Å**, r<sub>0</sub> err = **0.1486 Å**, ω<sub>vib</sub> err = **42.38 cm⁻¹**, tortuosity = 1.182, F–E mismatch = **0.0044** | [`official_diatomics_summary.json`](results/official_diatomics_summary.json) |
-
-*(AtomicFlow-F supports 89 elements H–Bi and Ac–Pu, excluding radioactive Z = 84–88, covering 87 / 87 supported diatomics and 81 / 81 eligible PBE vibrational-frequency curves; PhononDB-103 shares the identical frozen Stage-1 conservative PES trunk inside `autonomous_champion.pt`.)*
 
 ---
 
@@ -119,6 +76,53 @@ Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / Atomic
 - **Manifests & shared-runner outputs** ([GitHub Releases `v1.0.0`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/v1.0.0); checksums in [`results/RELEASE_SHA256SUMS.txt`](results/RELEASE_SHA256SUMS.txt), audit report in [`results/wbm_overlap_audit_manifest.json`](results/wbm_overlap_audit_manifest.json)): [`training_structures_manifest.tsv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/training_structures_manifest.tsv.gz) (`1,072,352` records), [`unique_parent_crystals_725317.tsv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/unique_parent_crystals_725317.tsv.gz) (`725,317` parents), [`transmuted_structures_65212.jsonl.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/transmuted_structures_65212.jsonl.gz) (`65,212` transmuted structures), [`2026-12-22-diatomics.json.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/2026-12-22-diatomics.json.gz), and [`2026-12-22-md-metrics.csv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/2026-12-22-md-metrics.csv.gz).
 
 See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, WBM overlap screening audit (`0` hits across all `771,907` non-MPtrj/synthetic records and `109,041` static MPtrj equilibria), and `test_set_informed` protocol details.
+
+---
+
+## Matbench Discovery Results
+
+All metrics below are evaluated with the official `matbench-discovery` v1.4.0 protocol (`pymatgen 2026.12.15`, `moyopy 0.22.0`, `phono3py 3.30.0` 0.03 Å 300 K Wigner-RTA, homonuclear diatomics H–U, and 20 ps NVT DynaMat v1.0 MD) on the single unified `62.25M` checkpoint (`autonomous_champion.pt`) across all **256,963 WBM** crystals, **103 / 103 PhononDB-103** structures, **87 / 87** supported homonuclear diatomics, and **8 / 8** DynaMat v1.0 MD systems.
+
+### Matbench Discovery Submission Protocol
+
+| Benchmark Task | Execution Path (Unified 62.25M Checkpoint) | Relaxation Steps | Force-Driven Relaxation (FIRE / L-BFGS) |
+| :--- | :--- | :---: | :---: |
+| **WBM Discovery (`IS2RE-SR`) & Geo Opt** | [`AtomicFlowRelaxer`](prophet_flow/relaxer.py) — 2 Macro + 3 Micro force-free flow updates + 1 terminal readout | `n_steps: 5`, `converged: null` | **None (0 steps)** |
+| **Phonons (`PhononDB-103`), MD, Diatomics** | [`AtomicFlowCalculator`](prophet_flow/calculator.py) — exact conservative `EFS_G` (`F = -∇E`, `σ`) via shared ASE runners | Single-point / runner-driven | N/A (PES force/stress evaluation) |
+
+### Primary Mode: 5-Step Force-Free Flow + Terminal Readout (0 FIRE)
+
+| Task / Metric | Unique Prototypes (215,488) | Full Test Set (256,963) |
+| :--- | :---: | :---: |
+| **CPS (Combined Performance Score) ↑** | **0.9177** *(yaml: 0.9176)* | **0.9082** |
+| **PhononDB-103 κ<sub>SRME</sub> ↓** | **0.0876** *(0 / 103 imaginary)* | **0.0876** *(W₁ = 0.0300 THz)* |
+| **PhononDB-103 κ<sub>SRE</sub> / κ<sub>SRD</sub>** | 4.02% / +0.0028 | 4.02% / +0.0028 *(0 broken sym.)* |
+| **Discovery F1 ↑** | **0.9222** | **0.9031** |
+| **Discovery DAF ↑** | 6.192 | 5.556 |
+| **Precision / Recall / Accuracy ↑** | 94.26% / 90.26% / 97.68% | 92.30% / 88.41% / 96.85% |
+| **Discovery MAE ↓** *(eV/atom)* | 0.0204 | 0.0203 |
+| **Discovery RMSE ↓** *(eV/atom)* | 0.0709 | 0.0708 |
+| **Discovery R² ↑** | **0.8521** | **0.8456** |
+| **Geo Opt RMSD AUC ↑** *(moyopy 0.22.0)* | **0.7415** | **0.7415** |
+| **Symmetry Match (Σ = 10⁻² / 10⁻⁵) ↑** | **81.35%** / 45.24% | **81.35%** / 45.24% |
+
+$$
+\mathrm{CPS} = 0.5 \cdot F_1 + 0.1 \cdot \text{RMSD-AUC} + 0.4 \cdot \left(1 - \frac{\kappa_{\mathrm{SRME}}}{2}\right)
+$$
+
+- **Audited Official JSON Artifacts**: [`results/`](results/) (WBM discovery, geometry optimization, PhononDB-103, homonuclear diatomics, 20 ps NVT MD, and WBM training-overlap audit)
+
+### Official Shared-Runner `EFS_G` Benchmarks (`AtomicFlowCalculator`)
+
+Evaluated with the upstream `matbench-discovery` v1.4.0 shared runners (`scripts/run_diatomics.py`, `scripts/run_md.py` + `scripts/evals/md.py`, and `scripts/run_phonons.py`) backed by [`AtomicFlowCalculator`](prophet_flow/calculator.py) (`targets: EFS_G`):
+
+| Shared-Runner Benchmark | Coverage / Completion | Key Official Metrics (`matbench-discovery 1.4.0`) | Audited Summary |
+| :--- | :---: | :--- | :--- |
+| **Phonons (`PhononDB-103`)** | **103 / 103** *(0 failed, 0 imaginary)* | κ<sub>SRME</sub> = **0.0876**, κ<sub>SRE</sub> = 4.02%, κ<sub>SRD</sub> = +0.0028, W₁ = 0.0300 THz | [`official_phonondb103_summary.json`](results/official_phonondb103_summary.json) |
+| **Molecular Dynamics (20 ps NVT, DynaMat v1.0)** | **8 / 8** *(all 20,000 fs, 0 blow-ups)* | RDF err = **2.5127**, ADF err = **1.0737**, vDOS err = **5.0074**, P<sub>MAE</sub> = **0.1823 GPa**, P<sub>W1</sub> = 0.1966 GPa, P<sub>err</sub> = 26.58% | [`official_md_summary.json`](results/official_md_summary.json) |
+| **Homonuclear Diatomics (H–U)** | **87 / 87** supported *(81 / 81 eligible ω<sub>vib</sub>, 0 failed)* | E<sub>MAE</sub> = **0.2650 eV**, F<sub>MAE</sub> = **0.5324 eV/Å**, r<sub>0</sub> err = **0.1486 Å**, ω<sub>vib</sub> err = **42.38 cm⁻¹**, tortuosity = 1.182, F–E mismatch = **0.0044** | [`official_diatomics_summary.json`](results/official_diatomics_summary.json) |
+
+*(AtomicFlow-F supports 89 elements H–Bi and Ac–Pu, excluding radioactive Z = 84–88, covering 87 / 87 supported diatomics and 81 / 81 eligible PBE vibrational-frequency curves; PhononDB-103 shares the identical frozen Stage-1 conservative PES trunk inside `autonomous_champion.pt`.)*
 
 ---
 
@@ -264,7 +268,7 @@ Details and reproduction scripts are isolated under [`scripts/optional_discussio
 
 ```text
 AtomicFlow-F/
-├── assets/                        # High-resolution 4-stage distillation & dual-basin trajectory figures
+├── assets/                        # High-resolution paradigm overview, 4-stage distillation & dual-basin trajectory figures
 ├── atomicflow/                    # Top-level alias package (`from atomicflow import AtomicFlowCalculator, AtomicFlowRelaxer`)
 ├── configs/                       # Stage L1a / L1b / L1c / L3-L4 training YAML configs (`stage_*.yaml`)
 ├── docs/
