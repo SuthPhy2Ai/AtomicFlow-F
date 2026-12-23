@@ -66,7 +66,7 @@ Evaluated directly with the official upstream `matbench-discovery` v1.4.0 shared
 
 ![Four-Stage Progressive Parent-Model Distillation and Three-Mode Unified Deployment](assets/Fig_FourStage_Progressive_Distillation.png)
 
-*Figure note (Panel d): On **PhononDB-103**, `AF-F` (`0.093`, exact `0.0927`) shows the flow-only 0-FIRE pre-relaxation ablation, whereas `Self-FIRE` (`0.088`, exact **`0.0876`**) is the standard official `matbench-discovery` `scripts/run_phonons.py` protocol (ASE `FrechetCellFilter + FIRE` unit-cell relaxation with `AtomicFlowCalculator` prior to `0.03 Å` supercell displacements). On **WBM** (right), **`2+3` (`0-FIRE`, MAE = 20.4 meV/at., F1 = 0.922)** is the sole Matbench Discovery WBM submission; `+FIRE` (`17.8 meV/at.`, `0.931`) is an optional non-submitted ablation.*
+*Figure note (Panel d): On **PhononDB-103**, `+ Supercell` (`0.093`, exact `0.0927`, **AtomicFlow-F**) shows the flow-only 0-FIRE pre-relaxation ablation (`E+F only` `0.105` → `+ Primitive` `0.098` → `+ Supercell` `0.093`), whereas `+ Self-FIRE` (`0.088`, exact **`0.0876`**) is the standard official `matbench-discovery` `scripts/run_phonons.py` protocol (ASE `FrechetCellFilter + FIRE` unit-cell relaxation with `AtomicFlowCalculator` prior to `0.03 Å` supercell displacements; dashed reference `Parent` = `0.065`). On **WBM** (right), **`2+3` (`0-FIRE`, MAE = 20.4 meV/at., F1 = 0.922)** is the sole Matbench Discovery WBM submission; `+FIRE` (`17.8 meV/at.`, `0.931`) is an optional non-submitted ablation.*
 
 Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / AtomicFlow-F** is trained via a **four-stage progressive parent-model distillation pipeline** (*Energy-First* hierarchy; zero runtime teacher weights or calls):
 
