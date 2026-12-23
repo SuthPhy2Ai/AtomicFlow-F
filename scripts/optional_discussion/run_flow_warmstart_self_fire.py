@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
-"""
-[OPEN DISCUSSION / NON-PRIMARY PARADIGM]
-AtomicFlow-F (V5.3c Single Checkpoint, 62,248,732 params, 0 Teacher Calls)
-Optional Flow Warm-Start (2 Macro + 3 Micro) + Continuous-Batched GPU Self-PES
-FIRE Refinement (ASE FrechetCellFilter + FIRE) across Full 256,963 WBM Test Set.
+"""Primary AtomicFlow-F V5.3c WBM refinement for Matbench Discovery.
 
-NOTE: Pure 6-step force-free flow relaxation (0 FIRE steps, 0 autograd passes)
-is the primary paradigm of AtomicFlow-F. This script is provided strictly as an
-open-ended scientific discussion exploring the upper-bound accuracy attainable
-when the same single checkpoint's conservative force head (F = -dE/dr) is
-optionally used for brief post-flow FIRE polishing (~18.1 steps mean, 0 teacher).
+Two macro and three micro force-free flow updates supply the starting geometry.
+ASE FIRE uses conservative forces and stress from the same checkpoint. The
+five-step baseline ends before refinement. The historical path is unchanged.
 """
 
 from __future__ import annotations

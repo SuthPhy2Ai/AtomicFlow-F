@@ -1,14 +1,12 @@
-# Open Discussion (Non-Primary): Optional Self-PES FIRE Refinement
+# Primary WBM evaluation with ASE FIRE
 
-> [!IMPORTANT]
-> **NOT USED FOR MATBENCH DISCOVERY SUBMISSION**: **AtomicFlow-F NEVER submits any force-driven relaxation (FIRE / L-BFGS) results to Matbench Discovery.** Our Matbench Discovery WBM discovery and geometry optimization protocol is strictly **5-step force-free flow relaxation + 1 terminal single-point readout on the final frame and immediate stop (`0` FIRE steps, `n_steps: 5`, `converged: null`)**. This directory is retained **strictly as an exploratory post-hoc scientific discussion—never submitted to any benchmark leaderboard**—to quantify the refinement accessible when the exact same single checkpoint's conservative force head (**F** = −∇*E*) is optionally invoked after Flow warm-start.
+The [Matbench submission](https://github.com/janosh/matbench-discovery/pull/434) uses the existing full-scale flow warm-start and FIRE evaluation. The directory retains its historical name. Full WBM scores informed the protocol selection. The [five-step baseline](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/matbench-v5.3c-1) ends before refinement.
 
-## Empirical Summary (Full 256,963 WBM, Official `matbench-discovery` v1.4.0 / `moyopy 0.22.0`)
+Of the 256,963 structures, 253,668 met the filtered force threshold of 0.02 eV/Å and 3,295 reached 100 iterations. There were no divergences. The mean FIRE count was 18.105 and the median was 15. The indexed submission adds five initial flow steps to each count.
 
-Because **AtomicFlow-F** (V5.3c) unifies a quotient-manifold Riemannian flow operator with a high-accuracy conservative 10-layer E + F potential energy surface (PhononDB-103 κ<sub>SRME</sub> = 0.0876, 0 / 103 imaginary) inside a single 62.25M checkpoint (0 teacher calls):
+## Historical full evaluation
 
-1. **Flow Warm-Start Efficiency**: Starting ASE `FrechetCellFilter + FIRE` (f<sub>max</sub> = 0.02 eV/Å) from the 5-step Flow structure converges in **18.1 steps on average** (median 15.0 steps, 98.72% converged, **0 diverged** across all 256,963 crystals).
-2. **Official Benchmark Summary**:
+The table below reproduces the original analysis. The current submission uses the shared-runner phonons and rounded model-card metrics for a local CPS of 0.92905. See the [reproduction commands](../../README.md#3-official-matbench-discovery-140-evaluation).
 
 | Metric | Unique Prototypes (215,488) | Full Test Set (256,963) |
 | :--- | :---: | :---: |

@@ -4,7 +4,7 @@
 
 [![Model](https://img.shields.io/static/v1?label=Model&message=V5.3c%20E%2BF&color=2563eb)](#architecture--four-stage-progressive-parent-model-distillation)
 [![Parameters](https://img.shields.io/static/v1?label=Params&message=62.25M&color=10b981)](#architecture--four-stage-progressive-parent-model-distillation)
-[![Primary CPS](https://img.shields.io/static/v1?label=Pure%20Flow%20CPS&message=0.9177&color=059669)](#matbench-discovery-results)
+[![Primary CPS](https://img.shields.io/static/v1?label=Flow%20%2B%20FIRE%20CPS&message=0.92905&color=059669)](#matbench-discovery-results)
 [![Phonons](https://img.shields.io/static/v1?label=PhononDB-103%20%CE%BA_SRME&message=0.0876&color=f59e0b)](#matbench-discovery-results)
 [![License](https://img.shields.io/static/v1?label=License&message=MIT%20%2F%20CC-BY-4.0&color=64748b)](#authors--license)
 
@@ -14,7 +14,7 @@
 
 *Unified `62.25M` architecture: a frozen 10-layer O(3)-equivariant `Seq-ASVD` conservative PES trunk (`6` of `10` layers shared zero-copy, `58` scalar `0e` SVD blocks) drives both 5-pass force-free quotient-manifold relaxation (Macro `K = 2` + SPD Riemannian Micro `K = 3` → `1` terminal energy readout) and exact conservative forces (`F = -∇E`) and virial stress (`σ`) for anharmonic phonons, MD, and diatomics.*
 
-- **WBM Discovery & Geometry Optimization (5-Step Force-Free Flow + Terminal Readout)**: Starting from each unrelaxed crystal, AtomicFlow-F executes **5 forward-only flow updates** (Macro `K = 2` + Riemannian Micro `K = 3`, `n_steps: 5`, `converged: null`, 0 FIRE steps) followed by **1 single-point terminal readout** (~6.5–9.7 ms/crystal on one GPU; Unique Prototypes **CPS = 0.9177**, **F1 = 0.9222**).
+- **WBM discovery and geometry optimization** use five force-free flow updates followed by ASE FIRE with the same model’s conservative forces and stress. The primary result for [PR #434](https://github.com/janosh/matbench-discovery/pull/434) has unique-prototype F1 **0.931061** and local CPS **0.92905**. The five-step flow-only result remains the baseline.
 - **Unified Conservative `EFS_G` Interface (`AtomicFlowCalculator`)**: Exposes exact conservative forces (**F** = −∇*E*) and Born-Huang virial stress (**σ**) from the same checkpoint via ASE [`AtomicFlowCalculator`](prophet_flow/calculator.py) for force-based benchmarks (**Phonons** — PhononDB-103 κ<sub>SRME</sub> = **0.0876**, **0 / 103** imaginary modes — **MD**, and **Diatomics**).
 
 ---
@@ -81,30 +81,20 @@ See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, WB
 
 ## Matbench Discovery Results
 
-All metrics below are evaluated with the official `matbench-discovery` v1.4.0 protocol (`pymatgen 2026.12.15`, `moyopy 0.22.0`, `phono3py 3.30.0` 0.03 Å 300 K Wigner-RTA, homonuclear diatomics H–U, and 20 ps NVT DynaMat v1.0 MD) on the single unified `62.25M` checkpoint (`autonomous_champion.pt`) across all **256,963 WBM** crystals, **103 / 103 PhononDB-103** structures, **87 / 87** supported homonuclear diatomics, and **8 / 8** DynaMat v1.0 MD systems.
+### Primary submission for Matbench Discovery
 
-### Matbench Discovery Submission Protocol
+The [FIRE release](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/matbench-v5.3c-fire-1) uses the full 17 December WBM evaluation. Two macro and three micro updates predict the lattice and coordinates without forces. ASE FIRE then refines both through `FrechetCellFilter` using the same checkpoint. Comparing the WBM results informed this choice. No teacher participates in inference.
 
-| Benchmark Task | Execution Path (Unified 62.25M Checkpoint) | Relaxation Steps | Force-Driven Relaxation (FIRE / L-BFGS) |
-| :--- | :--- | :---: | :---: |
-| **WBM Discovery (`IS2RE-SR`) & Geo Opt** | [`AtomicFlowRelaxer`](prophet_flow/relaxer.py) — 2 Macro + 3 Micro force-free flow updates + 1 terminal readout | `n_steps: 5`, `converged: null` | **None (0 steps)** |
-| **Phonons (`PhononDB-103`), MD, Diatomics** | [`AtomicFlowCalculator`](prophet_flow/calculator.py) — exact conservative `EFS_G` (`F = -∇E`, `σ`) via shared ASE runners | Single-point / runner-driven | N/A (PES force/stress evaluation) |
+| Metric | Flow + FIRE | [Five-step baseline](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/matbench-v5.3c-1) |
+| --- | ---: | ---: |
+| F1 on 215,488 unique prototypes | 0.931061 | 0.922339 |
+| F1 on 256,963 WBM structures | 0.912485 | 0.903231 |
+| MAE on unique prototypes (eV/atom) | 0.017769 | 0.020331 |
+| Full-set MAE (eV/atom) | 0.017547 | 0.020299 |
+| Geometry RMSD AUC | 0.810708 | 0.741526 |
+| Local CPS using rounded model-card metrics | **0.92905** | 0.91763 |
 
-### Primary Mode: 5-Step Force-Free Flow + Terminal Readout (0 FIRE)
-
-| Task / Metric | Unique Prototypes (215,488) | Full Test Set (256,963) |
-| :--- | :---: | :---: |
-| **CPS (Combined Performance Score) ↑** | **0.9177** *(yaml: 0.9176)* | **0.9082** |
-| **PhononDB-103 κ<sub>SRME</sub> ↓** | **0.0876** *(0 / 103 imaginary)* | **0.0876** *(W₁ = 0.0300 THz)* |
-| **PhononDB-103 κ<sub>SRE</sub> / κ<sub>SRD</sub>** | 4.02% / +0.0028 | 4.02% / +0.0028 *(0 broken sym.)* |
-| **Discovery F1 ↑** | **0.9222** | **0.9031** |
-| **Discovery DAF ↑** | 6.192 | 5.556 |
-| **Precision / Recall / Accuracy ↑** | 94.26% / 90.26% / 97.68% | 92.30% / 88.41% / 96.85% |
-| **Discovery MAE ↓** *(eV/atom)* | 0.0204 | 0.0203 |
-| **Discovery RMSE ↓** *(eV/atom)* | 0.0709 | 0.0708 |
-| **Discovery R² ↑** | **0.8521** | **0.8456** |
-| **Geo Opt RMSD AUC ↑** *(moyopy 0.22.0)* | **0.7415** | **0.7415** |
-| **Symmetry Match (Σ = 10⁻² / 10⁻⁵) ↑** | **81.35%** / 45.24% | **81.35%** / 45.24% |
+CPS uses unique-prototype F1, full-set geometry RMSD AUC and the shared PhononDB-103 κ-SRME of 0.0876. Scores await maintainer review. For the submitted phonon and diatomic files use the baseline release. The checkpoint and MD results are in [v1.0.0](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/v1.0.0).
 
 $$
 \mathrm{CPS} = 0.5 \cdot F_1 + 0.1 \cdot \text{RMSD-AUC} + 0.4 \cdot \left(1 - \frac{\kappa_{\mathrm{SRME}}}{2}\right)
@@ -112,9 +102,9 @@ $$
 
 - **Audited Official JSON Artifacts**: [`results/`](results/) (WBM discovery, geometry optimization, PhononDB-103, homonuclear diatomics, 20 ps NVT MD, and WBM training-overlap audit)
 
-### Official Shared-Runner `EFS_G` Benchmarks (`AtomicFlowCalculator`)
+### Archived software-release `EFS_G` Benchmarks (`AtomicFlowCalculator`)
 
-Evaluated with the upstream `matbench-discovery` v1.4.0 shared runners (`scripts/run_diatomics.py`, `scripts/run_md.py` + `scripts/evals/md.py`, and `scripts/run_phonons.py`) backed by [`AtomicFlowCalculator`](prophet_flow/calculator.py) (`targets: EFS_G`):
+The following table records the original software-release evaluations. The subsequent shared-runner results used for PR #434 are in the benchmark releases above. The original evaluations used the upstream `matbench-discovery` v1.4.0 shared runners (`scripts/run_diatomics.py`, `scripts/run_md.py` + `scripts/evals/md.py`, and `scripts/run_phonons.py`) backed by [`AtomicFlowCalculator`](prophet_flow/calculator.py) (`targets: EFS_G`):
 
 | Shared-Runner Benchmark | Coverage / Completion | Key Official Metrics (`matbench-discovery 1.4.0`) | Audited Summary |
 | :--- | :---: | :--- | :--- |
@@ -180,7 +170,7 @@ python scripts/run_single_crystal_demo.py \
 from ase.build import bulk
 from atomicflow import AtomicFlowCalculator, AtomicFlowRelaxer  # alias for prophet_flow
 
-# (A) WBM submission protocol: 5 force-free flow updates + 1 terminal single-point readout, then stop (0 FIRE)
+# (A) WBM baseline: 5 force-free flow updates + 1 terminal single-point readout, then stop (0 FIRE)
 atoms = bulk("Si", "diamond", a=5.55)
 atoms.rattle(stdev=0.08, seed=2026)
 
@@ -195,6 +185,16 @@ with AtomicFlowCalculator(
     checkpoint_path="./checkpoints/autonomous_champion.pt",
     device="auto",
 ) as calc:
+    # Primary WBM path, starting from the five-step result above
+    from ase.filters import FrechetCellFilter
+    from ase.optimize import FIRE
+
+    relaxed_atoms.calc = calc
+    optimizer = FIRE(FrechetCellFilter(relaxed_atoms), maxstep=0.20, logfile=None)
+    converged = optimizer.run(fmax=0.02, steps=100)
+    n_steps = 5 + optimizer.get_number_of_steps()
+    final_energy_eV = relaxed_atoms.get_potential_energy()
+
     eq_atoms = bulk("Si", "diamond", a=5.43)
     eq_atoms.calc = calc
     energy_eV = eq_atoms.get_potential_energy()
@@ -213,13 +213,14 @@ python scripts/eval_wbm_autonomous.py \
   --output-dir ./wbm_eval_out \
   --device cuda:0 --num-shards 1 --shard-id 0 --resume
 
-# Step 2: Score Discovery (6-dec MP2020), Geo Opt (moyopy 0.22.0), Phonons & CPS
-# strictly via upstream matbench-discovery >= 1.4.0 APIs
-python scripts/score_official_mbd.py \
-  --discovery-csv ./wbm_eval_out/wbm_predictions_merged.csv.gz \
-  --geo-jsonl ./wbm_eval_out/wbm_geo_opt.jsonl.gz \
-  --phonons-json ./phonons_out/2026-12-16-phonons-kappa-103.json.gz \
-  --output-dir ./official_scores_out
+# Step 2. Refine the flow outputs with the same checkpoint.
+# Use an empty output directory. These four shards can run sequentially.
+fire=scripts/optional_discussion/run_flow_warmstart_self_fire.py
+for shard in 0 1 2 3; do
+  python "$fire" --mode run_shard --out-dir ./fire_out --shard-idx "$shard" --num-shards 4 --device cuda:0 || exit 1
+done
+python "$fire" --mode merge_and_score_discovery --out-dir ./fire_out
+python "$fire" --mode score_geo_opt --out-dir ./fire_out
 ```
 
 For official `matbench-discovery` PhononDB-103 force-set generation (`0.03 Å` displacement, `phono3py >= 3.30.0`), pair [`prophet_flow/calculator.py`](prophet_flow/calculator.py) with [`scripts/atomicflow_phonon_adapter.py`](scripts/atomicflow_phonon_adapter.py).
@@ -248,19 +249,11 @@ See [`docs/TRAINING.md`](docs/TRAINING.md) for stage-by-stage objectives, hyperp
 
 ---
 
-## Optional Self-PES FIRE Refinement
+## FIRE convergence and reproducibility
 
-> [!NOTE]
-> **NOT USED FOR MATBENCH DISCOVERY SUBMISSION**: WBM submissions use exclusively the 5-step force-free flow (`n_steps: 5`, `converged: null`). The ablation below uses the same checkpoint's conservative forces (**F** = −∇*E*) purely for scientific analysis.
+FIRE took a mean of 18.105 iterations (median 15). The maximum filtered force reached 0.02 eV/Å or lower in 253,668 structures. The remaining 3,295 reached the 100-iteration cap. Each record includes the five flow updates in its step count. The baseline has `n_steps: 5` and `converged: null`.
 
-Warm-starting ASE `FrechetCellFilter + FIRE` (f<sub>max</sub> = 0.02 eV/Å) from the 5-step Flow structure using the same checkpoint's conservative force head converges in **18.1 steps on average** (median 15.0 steps; 98.72% converged, 0 diverged across 256,963 WBM crystals):
-
-| Mode *(Unified 62.25M Checkpoint)* | Steps | Uniq CPS | Full CPS | Uniq F1 | Full F1 | MAE *(eV/at)* | RMSD AUC | Σ = 10⁻² / 10⁻⁵ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Primary: 5-Step Flow (0 FIRE)** | 5 flow + 1 readout | **0.9177** | **0.9082** | 0.9222 | 0.9031 | 0.0204 | 0.7415 | 81.35% / 45.24% |
-| *Ablation: Flow + Self-PES FIRE* | +18.1 FIRE | *0.9291* | *0.9198* | *0.9311* | *0.9125* | *0.0178* | *0.8107* | *81.49% / 50.92%* |
-
-Details and reproduction scripts are isolated under [`scripts/optional_discussion/`](scripts/optional_discussion/) and [`results/optional_discussion_self_fire/`](results/optional_discussion_self_fire/).
+The original GPU run used an internal implementation. Its exact worker builds were not recorded. The public export reproduced all 256,963 six-decimal formation energies. A separate check of the first 512 frozen geometries recovered the original raw energies within 4.63 × 10⁻⁶ eV/atom. The [evaluator](scripts/optional_discussion/) and [historical summaries](results/optional_discussion_self_fire/) retain their original paths.
 
 ---
 
@@ -289,7 +282,7 @@ AtomicFlow-F/
 │   ├── prepare_mptrj_calibration.py
 │   ├── calibrate_asvd_trunk.py
 │   ├── train_cascade.py           # Unified DDP L1/L3/L4 trainer
-│   └── optional_discussion/       # Non-primary Flow warm-start + self-PES FIRE discussion
+│   └── optional_discussion/       # Full WBM flow warm-start and FIRE evaluator
 ├── tests/                         # Offline physics, 5-pt anharmonic loss, ASVD & integrity tests
 └── results/                       # Audited official JSON summaries & Release SHA-256 manifest
 ```
