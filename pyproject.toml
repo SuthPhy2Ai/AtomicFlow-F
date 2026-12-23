@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "atomicflow-f"
 version = "1.0.0"
-description = "AtomicFlow-F (V5.3c): Quotient-Manifold Riemannian Flow with Conservative Energy & Force (E+F) Trunk for Crystal Relaxation, Discovery, and Anharmonic Phonons"
+description = "AtomicFlow-F (-F = Full; V5.3c): Quotient-Manifold Riemannian Flow with Conservative Energy & Force (E+F) Trunk for Crystal Relaxation, Discovery, and Anharmonic Phonons"
 readme = "README.md"
 license = "MIT"
 license-files = [

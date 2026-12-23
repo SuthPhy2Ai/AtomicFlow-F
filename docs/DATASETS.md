@@ -1,6 +1,6 @@
 # Datasets, Provenance & Zero-Leakage Protocol
 
-This document provides the complete data inventory, parent-model trajectory construction, geodesic dual-basin DFT tail splicing, synthetic transmutation provenance, overlap filter specification, published training-structure manifests, and independent WBM leakage audit results for **AtomicFlow-F (V5.3c)**.
+This document provides the complete data inventory, parent-model trajectory construction, geodesic dual-basin DFT tail splicing, synthetic transmutation provenance, overlap filter specification, published training-structure manifests, and independent WBM leakage audit results for **AtomicFlow-F** (`-F` = *Full*; `V5.3c`).
 
 ![Parent-Model Off-Equilibrium Trajectory Construction and Geodesic Dual-Basin DFT Tail Splicing](../assets/Fig_Trajectory_DualBasin_Construction.png)
 

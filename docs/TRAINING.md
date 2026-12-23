@@ -1,6 +1,6 @@
 # Training Reproduction Guide — AtomicFlow-F (V5.3c)
 
-This guide documents the complete **4-stage progressive decoupled training pipeline** that produces the unified **AtomicFlow-F** (`V5.3c`) checkpoint (`62,248,732` unique parameters, `238 MB`).
+This guide documents the complete **4-stage progressive decoupled training pipeline** that produces the unified **AtomicFlow-F** (`-F` = *Full*; `V5.3c`) checkpoint (`62,248,732` unique parameters, `238 MB`).
 
 ![Four-Stage Progressive Parent-Model Distillation and Three-Mode Unified Deployment](../assets/Fig_FourStage_Progressive_Distillation.png)
 

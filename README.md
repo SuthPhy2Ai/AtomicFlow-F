@@ -8,7 +8,7 @@
 [![Phonons](https://img.shields.io/static/v1?label=PhononDB-103%20%CE%BA_SRME&message=0.0876&color=f59e0b)](#matbench-discovery-results)
 [![License](https://img.shields.io/static/v1?label=License&message=MIT%20%2F%20CC-BY-4.0&color=64748b)](#authors--license)
 
-**AtomicFlow-F** is the unified **Energy + Conservative Force** (`targets: EFS_G`) release of **AtomicFlow** (`V5.3c`, 62.25M unique parameters; no external teacher calls at inference). A single frozen 10-layer O(3)-equivariant `Seq-ASVD` potential energy surface (PES) trunk is shared zero-copy with two lightweight geometric flow adapters.
+**AtomicFlow-F** (where `-F` denotes **Full**) is the full unified **Energy + Conservative Force/Stress** (`targets: EFS_G`) release of **AtomicFlow** (`V5.3c`, 62.25M unique parameters; no external teacher calls at inference), pairing 5-pass force-free crystal relaxation with the complete conservative PES derivative interface (in contrast to energy-only `AtomicFlow`). A single frozen 10-layer O(3)-equivariant `Seq-ASVD` potential energy surface (PES) trunk is shared zero-copy with two lightweight geometric flow adapters.
 
 ![AtomicFlow-F Force-Free Quotient-Manifold Flow and Shared Conservative E+F Architecture](assets/Fig_ForceFree_Paradigm.png)
 
@@ -40,7 +40,7 @@ Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / Atomic
 
 | Property | Specification |
 | :--- | :--- |
-| **Model Identity** | AtomicFlow-F (`V5.3c` unified checkpoint) |
+| **Model Identity** | AtomicFlow-F (`-F` = *Full*; `V5.3c` unified checkpoint) |
 | **Deduplicated Parameters** | 62,248,732 (< 62,296,064 ceiling; 312 zero-copy shared trunk pointers) |
 | **Shared Energy & Force Trunk** | 10-layer O(3)-equivariant `Seq-ASVD` conservative PES (frozen after Stage 2) |
 | **Flow Adapters** | Macro Quotient-Manifold Flow (`K = 2`) + SPD Riemannian Micro Flow (`K = 3`) |
