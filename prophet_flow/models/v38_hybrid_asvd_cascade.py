@@ -2,9 +2,9 @@ r"""V3.8-HybridASVD-30M (`~30.39M < 0.5x` Prophet Teacher `62.44M`): Full-`256ch
 
 Physical & Mathematical Architecture:
   1. **Full `256x0e + 96x1o + 64x2e + 32x3o + 32x4e` (`dim = 1,376`, `cond_dim = 256`, `6L`) Geometric Fidelity**:
-     - Eliminates the `4x` Step-0 channel-pruning shock uncovered by `V3.7-Slim192` (`0.1527 A` -> `KILL_AT_4K`) by keeping
+     - Eliminates the `4x` Step-0 channel-pruning shock observed with 192-channel pruning (`0.1527 A` initial error) by keeping
        `100%` of the `150,000`-step pretrained `256ch` quadratic `uvu` tensor-product manifold intact!
-  2. **Leave-One-Category Spectral Law (`#363`) -> Hybrid Lossless-Dense `(o3 + rad_mid)` + `train`-Calibrated `ASVD` (`42` Scalar 2D MLPs)**:
+  2. **Leave-One-Category Spectral Law -> Hybrid Lossless-Dense `(o3 + rad_mid)` + `train`-Calibrated `ASVD` (`42` Scalar 2D MLPs)**:
      - All `54` `e3nn.o3.Linear` 1D trunk weights (`8.75M`) + all `24` `radial_mlp.layers.{0,1}.weights` (`1.57M`) remain
        **`100%` Lossless Shared Dense** (`10.33M` total).
      - All `42` large pure-$0e$-scalar 2D trunk matrices (`12 x radial_mlp.layers.2`, `12 x eq_ffn.*.mlp.0`,
@@ -21,6 +21,7 @@ Physical & Mathematical Architecture:
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import json
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
@@ -552,6 +553,38 @@ def rebind_v38_micro_to_macro_refs(
     return n_ptr
 
 
+def _read_prophet_header_cfg(
+    prophet_ckpt_path: Union[str, Path] = DEFAULT_PROPHET_CKPT,
+) -> Tuple[Dict[str, Any], List[int], List[float]]:
+    ckpt_p = Path(prophet_ckpt_path)
+    if ckpt_p.is_file():
+        with open(ckpt_p, "rb") as pf:
+            pcfg = json.loads(pf.readline().decode())
+        anums = [int(z) for z in pcfg["atomic_numbers"]]
+        aenes = [float(pcfg["atom_energies"][str(z)]) for z in anums]
+        return pcfg, anums, aenes
+    # Pure-CPU fallback for offline unit tests when prophet-oame-mbd.pt is absent
+    anums = list(range(1, 84)) + [89, 90, 91, 92, 93, 94]
+    aenes = [0.0 for _ in anums]
+    pcfg = {
+        "lmax": 4,
+        "hidden_irreps": "256x0e + 96x1o + 64x2e + 32x3o + 32x4e",
+        "cutoffs": [3.0, 7.0],
+        "radial_basis_size": 64,
+        "radial_mlp_size": 64,
+        "radial_mlp_layers": 2,
+        "radial_polynomial_p": 6.0,
+        "mlp_init_scale": 4.0,
+        "index_weights": False,
+        "layer_norm": True,
+        "shift": -4.3250839528546265,
+        "scale": 0.8080419656942678,
+        "avg_n_neighbors": 39.200198903821516,
+        "model_name": "prophet-06",
+    }
+    return pcfg, anums, aenes
+
+
 def build_v38_hybrid_asvd_micro_model(
     macro_model: ProphetFlowModel,
     micro_rank_cfg: V35BlockLoRARankConfig,
@@ -601,7 +634,6 @@ def build_v38_hybrid_asvd_micro_model(
         )
     else:
         # Pure-CPU fallback for offline unit tests
-        from prophet_flow.models.v37_slim192_cascade import _read_prophet_header_cfg
         pcfg, anums, aenes = _read_prophet_header_cfg(prophet_ckpt_path)
         micro_model = V30MicroRefinerModel(
             n_species=len(anums),

@@ -24,12 +24,18 @@ import gzip
 import json
 import random
 import re
+import sys
 import time
 import warnings
 import zipfile
 from io import StringIO
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+ROOT = Path(__file__).resolve().parents[2]
+for _p in (ROOT, ROOT / "scripts", ROOT / "scripts" / "_stages"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 warnings.filterwarnings("ignore", message="Failed to guess oxidation states")
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -57,7 +63,7 @@ from prophet_flow.eval import (
 from prophet_flow.inference import ProphetFlowPreRelaxer, ProphetFlowRelaxer
 from prophet_flow.models import DEFAULT_PROPHET_CKPT
 
-MATBENCH_DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+MATBENCH_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 ACTINIDE_AND_HEAVY_SYMBOLS = {"Po", "At", "Rn", "Fr", "Ra", "Ac", "Th", "Pa", "U", "Np", "Pu"}
 OFFICIAL_TRACK_NAME = "Open / OSCD (AtomicFlow + Prophet-OAME-MBD)"
 
@@ -69,7 +75,7 @@ def build_matbench_prerelax_calculator(
     steps: int = 1,
     device: str = "cuda:0",
 ) -> ProphetFlowPreRelaxer:
-    """Helper for `matbench/scripts/run_wbm_batch.py` to wrap `DeepawHalfCalculator`."""
+    """Helper to wrap a downstream ASE calculator with `ProphetFlowPreRelaxer`."""
     relaxer = ProphetFlowRelaxer.from_checkpoint(
         ckpt_path=prophet_flow_ckpt,
         prophet_base_ckpt=prophet_base_ckpt,

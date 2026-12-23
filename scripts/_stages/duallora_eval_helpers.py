@@ -2,7 +2,7 @@
 """Official `Matbench Discovery v1.3.1` Pure-Student (`0` FIRE) WBM Evaluator for `V3.6-DualLoRA-6L` (`~58.1M < 62.44M` Teacher).
 
 Loads:
-  1. The SINGLE shared frozen `40.03M` `6L` base trunk (`120` tensors) ONCE from `model_vault/v2.7_cycle02/champion.pt`;
+  1. The SINGLE shared frozen `40.03M` `6L` base trunk (`120` tensors) ONCE from `checkpoints/base_trunk_6l.pt`;
   2. Compact `V3.6 Macro-LoRA` (`~7.6M` floats, `120/120` `w_base` pointers sharing `base_trunk_tensors`);
   3. Compact `V3.6 Micro-LoRA` (`10.44M` floats, `120/120` `w_base` pointers sharing the EXACT SAME `base_trunk_tensors`);
   4. Executes `Macro (K=2)` and `Micro (K=2)` each under `torch.nn.utils.parametrize.cached()` with **`0` Teacher FIRE steps**,
@@ -20,11 +20,13 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
 import torch
 import torch.nn.utils.parametrize as parametrize
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
 from prophet_flow.models.mcsd_flow_backbone import DEFAULT_PROPHET_CKPT, ProphetFlowModel
 from prophet_flow.models.v35_blocklora_micro import (
@@ -39,7 +41,7 @@ from prophet_flow.models.v36_duallora_cascade import (
     rebind_blocklora_base_dict,
 )
 
-mod22 = importlib.import_module("22_eval_v30_wbm_pure_student")
+mod22 = importlib.import_module("cascade_eval_helpers")
 
 
 class V36DualLoRACascadeRelaxer(mod22.V30CascadePureStudentRelaxer):
@@ -125,7 +127,7 @@ class V36DualLoRACascadeRelaxer(mod22.V30CascadePureStudentRelaxer):
             else str(
                 mic_cfg.get("base_trunk_checkpoint")
                 or mac_cfg.get("base_trunk_checkpoint")
-                or "model_vault/v2.7_cycle02/champion.pt"
+                or "checkpoints/base_trunk_6l.pt"
             )
         )
         if not Path(resolved_base_trunk).is_file():

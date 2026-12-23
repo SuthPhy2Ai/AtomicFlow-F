@@ -17,7 +17,7 @@ Purpose:
 
 Verification Guarantees:
   - Computes SHA-256 file digests and exact byte sizes of all 11 audited manifest/calibration files.
-  - Reproduces character-for-character the exact runtime filter counts of `scripts/73_train_v53c_cascade.py`
+  - Reproduces character-for-character the exact runtime filter counts of `scripts/train_cascade.py`
     (`3,394` forbidden tokens, `65` excluded LMDB rows, `912,402` active LMDB rows,
     `50` excluded MPtrj PhononDB-103 frames, `102,449` L1 near-equilibrium MPtrj frames = `51,225` rank0 + `51,224` rank1).
   - Exports exact `{"MP": ..., "Alexandria": ...}` family counts for EVERY report row definition, explicit
@@ -80,7 +80,7 @@ def sha256_file(path: pathlib.Path) -> dict[str, Any]:
 
 
 def extract_mp_tokens(raw: Any) -> set[str]:
-    """Exact match to scripts/73_train_v53c_cascade.py:_extract_mp_tokens."""
+    """Exact match to scripts/train_cascade.py:_extract_mp_tokens."""
     s = str(raw or "").strip()
     if not s:
         return set()
@@ -94,7 +94,7 @@ def load_exclude_ids(
     phonon_json: pathlib.Path | None,
     phonon_ref_gz: pathlib.Path = DEFAULT_PHONON_REF_GZ,
 ) -> tuple[set[str], set[str], set[str]]:
-    """Exact match to scripts/73_train_v53c_cascade.py exclusion token loading."""
+    """Exact match to scripts/train_cascade.py exclusion token loading."""
     calib_dir = data_store / "v50_autonomous_calib"
     val_excl: set[str] = set()
     side_p = calib_dir / "val_2000_pes_phonon_ref.pt"
@@ -287,7 +287,7 @@ def run_audit(
             if not is_trans:
                 raw_real_only_parents.add(pkey)
 
-            # Exact match to scripts/73_train_v53c_cascade.py runtime exclusion filter across all id_cols
+            # Exact match to scripts/train_cascade.py runtime exclusion filter across all id_cols
             hit_excl = False
             for cl in id_col_lists:
                 val = cl[row_i]

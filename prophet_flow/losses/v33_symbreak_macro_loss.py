@@ -1,6 +1,6 @@
 """Isolated P1-B / V3.3 Symmetry-Breaking Basin-Entry Macro Flow & Focal Variational Thermo Losses.
 
-Strictly isolated from `v27_hard_slowcook_loss.py` and `v30_micro_refiner_loss.py`:
+Strictly isolated from `hard_regime_flow_loss.py` and `v30_micro_refiner_loss.py`:
   1. `V33SymBreakMacroFlowLoss`:
      - O(3)-equivariant zero-CoM DFT-vs-Prophet functional offset chord/strain/bond tube
        (`dft_chord_deadzone_x = 0.020 A`, `dft_chord_deadzone_l = 0.012` ONLY on
@@ -36,10 +36,10 @@ from prophet_flow.losses.thermo_physics import (
     build_batched_pbc_graph,
     symmetric_stress_to_voigt_gpa,
 )
-from prophet_flow.losses.v27_hard_slowcook_loss import (
-    V27DFTSafeThermoPhysicsLoss,
-    V27HardSlowCookAuxCriterion,
-    V27HardSlowCookFlowLoss,
+from prophet_flow.losses.hard_regime_flow_loss import (
+    DFTSafeThermoPhysicsLoss,
+    HardRegimeAuxCriterion,
+    HardRegimeFlowLoss,
     weighted_dual_slope_coord_loss,
 )
 from prophet_flow.losses.v30_micro_refiner_loss import (
@@ -134,7 +134,7 @@ def _detect_wyckoff_special_graphs(
         return (min_p_b < float(thresh_A)) & (counts_b >= 2)
 
 
-class V33SymBreakMacroFlowLoss(V27HardSlowCookFlowLoss):
+class V33SymBreakMacroFlowLoss(HardRegimeFlowLoss):
     """P1-B / V3.3 Symmetry-Breaking Macro Flow Loss with DFT-Tube, 25% Unwrapped 2-Step Unroll & Force-Gated Idemp."""
 
     def __init__(
@@ -918,7 +918,7 @@ class V33SymBreakMacroFlowLoss(V27HardSlowCookFlowLoss):
         }
 
 
-class V33SymBreakThermoPhysicsLoss(V27DFTSafeThermoPhysicsLoss):
+class V33SymBreakThermoPhysicsLoss(DFTSafeThermoPhysicsLoss):
     """Adds node-level supercell-invariant Zero-CoM Focal Force-Work to V2.7 DFT-safe variational thermo."""
 
     def __init__(
@@ -1160,7 +1160,7 @@ class V33SymBreakThermoPhysicsLoss(V27DFTSafeThermoPhysicsLoss):
         return loss_1st, loss_2nd, loss_fw
 
 
-class V33SymBreakMacroAuxCriterion(V27HardSlowCookAuxCriterion):
+class V33SymBreakMacroAuxCriterion(HardRegimeAuxCriterion):
     """P1-B / V3.3 Auxiliary & Variational Thermo Criterion with deterministic `unroll_2step_thermo_prob`."""
 
     def __init__(

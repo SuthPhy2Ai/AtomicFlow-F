@@ -610,6 +610,9 @@ def run_l2_fixed_geo_audit(args: argparse.Namespace) -> None:
     }
     _atomic_write_json(out_dir / "l2_fixed_geo_readout_audit.json", audit)
     if not passed_g2:
+        if getattr(args, "allow_gate_fail", False):
+            print(f"[L2 Gate G2 WARNING (--allow-gate-fail)] {json.dumps(audit)}", flush=True)
+            return
         raise RuntimeError(f"Gate G2 FAILED: {json.dumps(audit)}")
     print(f"[L2 Gate G2 PASSED] {json.dumps(audit)}", flush=True)
 
@@ -624,13 +627,14 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap.add_argument("--val-pairs-pt", type=str, default=str(ROOT / "data_store" / "exp_dft_tail_splicing" / "val_2000_pairs.pt"))
     ap.add_argument("--val-sidecar-pt", type=str, default=str(ROOT / "data_store" / "v50_autonomous_calib" / "val_2000_pes_phonon_ref.pt"))
     ap.add_argument("--l1-healed-pes-ckpt", type=str, default="")
-    ap.add_argument("--v27-base-checkpoint", type=str, default=str(ROOT / "model_vault" / "v2.7_cycle02" / "champion.pt"))
-    ap.add_argument("--v36-macro-checkpoint", type=str, default=str(ROOT / "model_vault" / "v3.6_duallora_58m_cycle01" / "champion_macro_lora.pt"))
-    ap.add_argument("--v41-micro-checkpoint", type=str, default=str(ROOT / "model_vault" / "v4.1_riemannian_p3_58m_cycle01" / "champion.pt"))
+    ap.add_argument("--v27-base-checkpoint", type=str, default=str(ROOT / "checkpoints" / "warmstart" / "base_trunk.pt"))
+    ap.add_argument("--v36-macro-checkpoint", type=str, default=str(ROOT / "checkpoints" / "warmstart" / "macro_lora.pt"))
+    ap.add_argument("--v41-micro-checkpoint", type=str, default=str(ROOT / "checkpoints" / "warmstart" / "micro_riemannian.pt"))
     ap.add_argument("--r-ffn", type=int, default=176)
     ap.add_argument("--r-rad-last", type=int, default=128)
     ap.add_argument("--n-calib-crystals", type=int, default=1024)
     ap.add_argument("--gate-g0-max-mae-mev", type=float, default=6.0)
+    ap.add_argument("--allow-gate-fail", action="store_true", help="Log Gate G2 failures as warnings (for short SMOKE=1 runs).")
     ap.add_argument("--device", type=str, default="cuda:0")
     return ap.parse_args(argv)
 

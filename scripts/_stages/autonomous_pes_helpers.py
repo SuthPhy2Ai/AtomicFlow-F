@@ -40,20 +40,22 @@ import torch.nn.utils.parametrize as parametrize
 from torch.utils.data import DataLoader
 import yaml
 
-ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[1])))
+ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[2])))
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
-t21 = importlib.import_module("21_train_v30_micro_refiner")
-t57 = importlib.import_module("57_train_v40_riemannian_micro")
+t21 = importlib.import_module("micro_refiner_helpers")
+t57 = importlib.import_module("riemannian_micro_helpers")
 
 from prophet_flow.data.clustered_sampler import CompositionClusteredBatchSampler, MixedRegimeCurriculum
 from prophet_flow.data.trajectory_lmdb import TrajectoryLMDBDataset, collate_prophet_flow
 from prophet_flow.data.v26_heavy_tail_dataset import build_v26_trajectory_dataset
 from prophet_flow.eval.zero_teacher_firewall import V50_EXACT_TEACHER_PARAM_CEILING
-from prophet_flow.losses.v27_hard_slowcook_loss import weighted_dual_slope_coord_loss
+from prophet_flow.losses.hard_regime_flow_loss import weighted_dual_slope_coord_loss
 from prophet_flow.losses.v40_stiffness_ellipsoid_loss import (
     V40MicroRefinerAuxCriterion,
     V40StiffnessEllipsoidMicroLoss,
@@ -75,10 +77,10 @@ from prophet_flow.models.v36_duallora_cascade import (
     extract_operator_deltas_generic,
     rebind_blocklora_base_dict,
 )
-from prophet_flow.models.v50_autonomous_flagship import (
+from prophet_flow.models.autonomous_pes_cascade import (
     V50AutonomousCascadeModule,
     V50PESLoRARankConfig,
-    build_v50_autonomous_flagship_from_v40_anchor,
+    build_autonomous_pes_cascade_from_v40_anchor,
     export_v50_compact_pes_sd_cpu,
     load_v50_compact_pes_sd,
 )
@@ -810,7 +812,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     enable_mac_fb = bool(m_cfg.get("enable_macro_pes_feedback", stage_mode == "joint_mtl"))
     enable_mic_fb = bool(m_cfg.get("enable_micro_pes_feedback", stage_mode == "joint_mtl"))
 
-    student = build_v50_autonomous_flagship_from_v40_anchor(
+    student = build_autonomous_pes_cascade_from_v40_anchor(
         base_trunk_ckpt_path=p_cfg["base_trunk_checkpoint"],
         macro_lora_ckpt_path=p_cfg["macro_lora_checkpoint"],
         micro_v40_ckpt_path=micro_v40_ckpt,
@@ -824,7 +826,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         device=device,
         max_total_params=V50_EXACT_TEACHER_PARAM_CEILING,
     )
-    ema_cascade = build_v50_autonomous_flagship_from_v40_anchor(
+    ema_cascade = build_autonomous_pes_cascade_from_v40_anchor(
         base_trunk_ckpt_path=p_cfg["base_trunk_checkpoint"],
         macro_lora_ckpt_path=p_cfg["macro_lora_checkpoint"],
         micro_v40_ckpt_path=micro_v40_ckpt,

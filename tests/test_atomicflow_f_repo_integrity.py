@@ -26,11 +26,31 @@ def test_training_configs_parse_and_have_zero_cluster_paths() -> None:
     cfg_dir = REPO_ROOT / "configs"
     yamls = sorted(cfg_dir.glob("*.yaml"))
     assert len(yamls) >= 4
+    abs_path_pat = re.compile(r"(?<![:/])/(?:data|home|Users|mnt|scratch|workspace)/[a-zA-Z0-9_-]+/")
+    parsed_map: dict[str, dict] = {}
     for yml in yamls:
         raw = yml.read_text(encoding="utf-8")
-        assert not re.search(r"/(?:data|home)/[a-zA-Z0-9_-]+/", raw), f"Hardcoded absolute path in {yml.name}"
+        assert not abs_path_pat.search(raw), f"Hardcoded absolute path in {yml.name}"
         parsed = yaml.safe_load(raw)
         assert isinstance(parsed, dict) and "paths" in parsed and "model" in parsed
+        parsed_map[yml.name] = parsed
+
+    # Verify Stage L0 -> L1a -> L2 -> L3/L4 checkpoint wiring consistency.
+    l0_script = (REPO_ROOT / "scripts" / "calibrate_asvd_trunk.py").read_text(encoding="utf-8")
+    assert '"l0_seq_asvd_10l_init.pt"' in l0_script
+    assert parsed_map["stage_l1a_pes.yaml"]["paths"]["v52_l1_healed_pes_ckpt"].endswith("l0_seq_asvd_10l_init.pt")
+    assert "atomicflow_f_vault/autonomous_champion.pt" not in (
+        parsed_map["stage_l3_l4_flow.yaml"]["paths"]["v52_autonomous_bundle"]
+    ), "Stage L3/L4 warmstart bundle must not self-reference L4's final output vault"
+    assert '"warmstart"' in l0_script and '"base_trunk.pt"' in l0_script
+    launcher = (REPO_ROOT / "scripts" / "train_atomicflow_f.sh").read_text(encoding="utf-8")
+    for required_flag in (
+        "--l1-warmstart-ckpt",
+        "l0_seq_asvd_10l_init.pt",
+        "--v52-warmstart-bundle",
+        "--allow-gate-fail",
+    ):
+        assert required_flag in launcher, f"Missing {required_flag!r} in scripts/train_atomicflow_f.sh"
 
 
 def test_audited_result_jsons_consistent() -> None:
@@ -69,16 +89,28 @@ def test_infer_crystals_cli_parses_cleanly(tmp_path: Path) -> None:
 
 
 def test_prophet_vendor_packaging_and_top_level_exports() -> None:
+    import atomicflow
     import prophet_flow
+    from atomicflow import (
+        AtomicFlowCalculator as AliasCalculator,
+        AtomicFlowRelaxer as AliasRelaxer,
+        RelaxationResult as AliasRelaxationResult,
+        relax_atoms_batch as alias_relax_atoms_batch,
+    )
     from prophet_flow import AtomicFlowCalculator, AtomicFlowRelaxer, RelaxationResult, relax_atoms_batch
     from prophet_flow._vendor.prophet.model import has_openequivariance, resolve_use_kernel
-    from prophet_flow.models.v50_autonomous_flagship import V50AutonomousCascadeModule
+    from prophet_flow.models.autonomous_pes_cascade import V50AutonomousCascadeModule
     from prophet_flow.models.v51_energy_trunk_asvd import (
         V51AutonomousEnergyFirstCascade,
         load_autonomous_cascade_any_version,
     )
 
     assert hasattr(prophet_flow, "__version__")
+    assert atomicflow.__version__ == prophet_flow.__version__
+    assert AliasCalculator is AtomicFlowCalculator
+    assert AliasRelaxer is AtomicFlowRelaxer
+    assert AliasRelaxationResult is RelaxationResult
+    assert alias_relax_atoms_batch is relax_atoms_batch
     assert isinstance(has_openequivariance(), bool)
     assert resolve_use_kernel(False, device="cpu", warn_on_fallback=False) is False
     assert not any("third_party" in p for p in sys.path)
@@ -104,9 +136,13 @@ def test_static_import_security_and_hygiene_audit() -> None:
     forbidden_everywhere = {"prophet"}
     forbidden_in_runtime = {"prophet", "matscipy", "torch_geometric"}
 
-    for py_file in sorted(pkg_root.rglob("*.py")) + sorted((REPO_ROOT / "scripts").rglob("*.py")):
-        in_pkg = py_file.is_relative_to(pkg_root)
-        rel = py_file.relative_to(pkg_root) if in_pkg else py_file.relative_to(REPO_ROOT)
+    for py_file in (
+        sorted((REPO_ROOT / "atomicflow").rglob("*.py"))
+        + sorted(pkg_root.rglob("*.py"))
+        + sorted((REPO_ROOT / "scripts").rglob("*.py"))
+    ):
+        in_pkg = py_file.is_relative_to(pkg_root) or py_file.is_relative_to(REPO_ROOT / "atomicflow")
+        rel = py_file.relative_to(pkg_root) if py_file.is_relative_to(pkg_root) else py_file.relative_to(REPO_ROOT)
         # Training-only data-prep helpers (prophet_flow/data/ and scripts/) may use optional [train]
         # deps such as matscipy; inference/runtime packages must NEVER import matscipy or torch_geometric,
         # and NO file anywhere in the repo may import external `prophet`.
@@ -136,7 +172,7 @@ def test_static_import_security_and_hygiene_audit() -> None:
         text = path.read_text(encoding="utf-8")
         assert "weights_only=False" not in text, f"Found weights_only=False in {path.relative_to(REPO_ROOT)}"
 
-    # Verify no internal workflow/user leaks in tracked docs, configs, results, tests, pyproject, README, and package.
+    # Verify no internal workflow/user leaks or dev-slang tokens in tracked files.
     leak_terms = [
         "RULE" + "[user_global]",
         "@" + "supervisor",
@@ -145,12 +181,19 @@ def test_static_import_security_and_hygiene_audit() -> None:
         "@" + "data-physics",
         "sutian" + "hao",
         "anti" + "gravity",
+        "top10" + "_flagship",
+        "hard" + "_slowcook",
+        "BANNED_" + "REDTEAM_IDS",
+        "redteam-" + "zero-leakage",
+        "boost" + "_v53",
+        "2-line " + "patched copy",
     ]
     leak_pat = re.compile("|".join(re.escape(t) for t in leak_terms))
     text_exts = {".py", ".sh", ".md", ".yaml", ".yml", ".txt", ".toml", ".html", ".json"}
     scan_targets = [
         REPO_ROOT / "README.md",
         REPO_ROOT / "pyproject.toml",
+        *sorted((REPO_ROOT / "atomicflow").rglob("*.py")),
         *sorted((REPO_ROOT / "docs").rglob("*")),
         *sorted((REPO_ROOT / "configs").rglob("*.yaml")),
         *sorted((REPO_ROOT / "results").rglob("*")),
@@ -173,6 +216,7 @@ def test_readme_documents_force_free_submission_and_non_submitted_fire_warning()
     assert "test_set_informed: [discovery, phonons]" in readme
     assert "Optional Self-PES FIRE Refinement" in readme
     assert "matbench_discovery_leaderboard.html" not in readme
+    assert r"\AA" not in readme, "GitHub MathJax does not support \\AA; use Unicode Å / mÅ"
     assert not (REPO_ROOT / "docs" / "matbench_discovery_leaderboard.html").exists()
 
 
@@ -203,6 +247,9 @@ def test_wheel_build_contains_vendored_prophet_and_imports_outside_repo(tmp_path
     with zipfile.ZipFile(whl, "r") as zf:
         names = set(zf.namelist())
 
+    assert "atomicflow/__init__.py" in names
+    assert "atomicflow/calculator.py" in names
+    assert "atomicflow/relaxer.py" in names
     assert "prophet_flow/__init__.py" in names
     assert "prophet_flow/calculator.py" in names
     assert "prophet_flow/relaxer.py" in names
@@ -241,11 +288,30 @@ class Blocker(MetaPathFinder):
 sys.meta_path.insert(0, Blocker())
 sys.path.insert(0, sys.argv[1])
 
+import atomicflow
 import prophet_flow
-from prophet_flow import AtomicFlowCalculator, AtomicFlowRelaxer, relax_atoms_batch
+assert atomicflow.__version__ == prophet_flow.__version__
+for exp_name in ("AtomicFlowCalculator", "AtomicFlowRelaxer", "RelaxationResult", "relax_atoms_batch", "__version__"):
+    assert exp_name in dir(atomicflow), f"Missing {exp_name} in dir(atomicflow)"
+for heavy_mod in ("torch", "ase", "pandas", "pymatgen"):
+    assert heavy_mod not in sys.modules, f"Bare import atomicflow/prophet_flow eagerly imported {heavy_mod}"
+
+from atomicflow import (
+    AtomicFlowCalculator as AliasCalc,
+    AtomicFlowRelaxer as AliasRel,
+    RelaxationResult as AliasRes,
+    relax_atoms_batch as AliasBatch,
+)
+from atomicflow.calculator import AtomicFlowCalculator as SubAliasCalc
+from atomicflow.relaxer import (
+    AtomicFlowRelaxer as SubAliasRel,
+    RelaxationResult as SubAliasRes,
+    relax_atoms_batch as SubAliasBatch,
+)
+from prophet_flow import AtomicFlowCalculator, AtomicFlowRelaxer, RelaxationResult, relax_atoms_batch
 from prophet_flow._vendor.prophet.model import has_openequivariance, resolve_use_kernel
 from prophet_flow.eval.zero_teacher_firewall import ZeroTeacherFirewall
-from prophet_flow.models.v50_autonomous_flagship import V50AutonomousCascadeModule
+from prophet_flow.models.autonomous_pes_cascade import V50AutonomousCascadeModule
 from prophet_flow.models.v51_energy_trunk_asvd import (
     V51AutonomousEnergyFirstCascade,
     V51StatePure10LPES,
@@ -254,6 +320,11 @@ from prophet_flow.models.v51_energy_trunk_asvd import (
 
 site_root = Path(sys.argv[1]).resolve()
 assert Path(prophet_flow.__file__).resolve().is_relative_to(site_root), prophet_flow.__file__
+assert Path(atomicflow.__file__).resolve().is_relative_to(site_root), atomicflow.__file__
+assert AliasCalc is AtomicFlowCalculator and SubAliasCalc is AtomicFlowCalculator
+assert AliasRel is AtomicFlowRelaxer and SubAliasRel is AtomicFlowRelaxer
+assert AliasRes is RelaxationResult and SubAliasRes is RelaxationResult
+assert AliasBatch is relax_atoms_batch and SubAliasBatch is relax_atoms_batch
 assert "prophet" not in sys.modules
 assert "pandas" not in sys.modules and "pymatgen" not in sys.modules, (
     "Lazy eval/__init__.py must not eagerly import pandas or pymatgen"
@@ -294,25 +365,37 @@ def test_released_checkpoint_loads_with_weights_only_true() -> None:
 def test_data_prep_scripts_syntax_and_zero_cluster_paths() -> None:
     dp_dir = REPO_ROOT / "scripts" / "data_prep"
     expected = {
-        "06_generate_hard_regime_trajectories.py",
-        "09_build_full_mpa_static_base.py",
-        "10_pilot_dft_tail_splicing.py",
-        "10_verify_zero_wbm_leakage.py",
-        "12_build_omat24_spliced_lmdb.py",
-        "20_build_multi_element_transmute.py",
         "audit_independent_parent_crystals.py",
+        "build_dft_tail_spliced_pool.py",
+        "build_multi_element_transmute.py",
+        "build_omat24_spliced_pool.py",
+        "build_static_dft_base.py",
         "export_training_manifest.py",
+        "generate_hard_regime_trajectories.py",
         "verify_wbm_overlap_from_manifest.py",
+        "verify_zero_wbm_leakage.py",
     }
     found = {p.name for p in dp_dir.glob("*.py")}
     assert expected.issubset(found), f"Missing data_prep scripts: {expected - found}"
 
     abs_path_pat = re.compile(r"(?<![:/])/(?:data|home|Users|mnt|scratch|workspace)/[a-zA-Z0-9_-]+/")
-    for py_file in sorted(dp_dir.glob("*.py")):
+    for py_file in sorted((REPO_ROOT / "scripts").rglob("*.py")):
         src = py_file.read_text(encoding="utf-8")
         ast.parse(src, filename=str(py_file))
         m = abs_path_pat.search(src)
-        assert m is None, f"Hardcoded cluster path {m.group(0)!r} in scripts/data_prep/{py_file.name}"
+        assert m is None, f"Hardcoded cluster path {m.group(0)!r} in {py_file.relative_to(REPO_ROOT)}"
+
+    # Ensure every moved scripts/_stages/ module resolves REPO_ROOT via parents[2], never stale parents[1].
+    for st_file in sorted((REPO_ROOT / "scripts" / "_stages").glob("*.py")):
+        if st_file.name == "__init__.py":
+            continue
+        src = st_file.read_text(encoding="utf-8")
+        assert "parents[1]" not in src, (
+            f"Stale parents[1] path resolution in {st_file.relative_to(REPO_ROOT)}"
+        )
+        assert "parents[2]" in src, (
+            f"Missing parents[2] REPO_ROOT bootstrap in {st_file.relative_to(REPO_ROOT)}"
+        )
 
 
 def test_manifest_and_wbm_overlap_audit_jsons_consistent() -> None:
@@ -415,8 +498,8 @@ def test_export_and_verify_manifest_helpers_offline(tmp_path: Path, monkeypatch:
     # Importing data-prep scripts must NEVER clobber CUDA_VISIBLE_DEVICES.
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "sentinel_gpu_7")
     for mod_name in (
-        "09_build_full_mpa_static_base",
-        "10_verify_zero_wbm_leakage",
+        "build_static_dft_base",
+        "verify_zero_wbm_leakage",
         "export_training_manifest",
         "verify_wbm_overlap_from_manifest",
     ):

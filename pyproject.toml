@@ -62,12 +62,12 @@ Repository = "https://github.com/SuthPhy2Ai/AtomicFlow-F"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["prophet_flow*"]
+include = ["atomicflow*", "prophet_flow*"]
 
 [tool.setuptools.package-data]
 "prophet_flow._vendor.prophet" = ["LICENSE", "LICENSE-THIRD-PARTY"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "scripts"]
+pythonpath = [".", "scripts", "scripts/_stages"]
 addopts = "-q"

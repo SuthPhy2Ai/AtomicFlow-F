@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Official `Matbench Discovery v1.3.1` `100%` Zero-Teacher `PhononDB-103` Wigner-RTA (`CPS`) Evaluator (`V5.0`).
+"""Official `Matbench Discovery` `100%` Zero-Teacher `PhononDB-103` Wigner-RTA (`CPS`) Evaluator (V5.0 / V5.3c).
 
 Enforced Guarantees:
-  1. 100% self-contained (`0` `46_eval` dynamic `exec` / `0` `BatchedProphetEvaluator` imports!), running from
+  1. 100% self-contained (zero external evaluator dynamic `exec` and zero `BatchedProphetEvaluator` imports!), running from
      process startup inside `ZeroTeacherFirewall(strict=True)` (`< 62,296,064` params, `teacher_loaded == False`).
-  2. Unit-cell relaxation via `V50AutonomousCascadeModule` (`Macro K=2 -> Micro K=2`, `0` FIRE, `parametrize.cached()`) +
-     `FixSymmetry(symprec=0.01)`.
-  3. Displaced supercell `FC2` / `FC3` (`0.03 A`) forces evaluated via `V50StatePurePES.forward_conservative`
+  2. Unit-cell relaxation via `V51AutonomousEnergyFirstCascade` / `V50AutonomousCascadeModule` (`Macro K=2 -> Micro K=3/K=2`,
+     `0` FIRE, `parametrize.cached()`) + `FixSymmetry(symprec=0.01)` (flow-only ablation mode).
+  3. Displaced supercell `FC2` / `FC3` (`0.03 A`) forces evaluated via `V51StatePure10LPES` / `V50StatePurePES.forward_conservative`
      wrapped in `with torch.inference_mode(False):`, returning `(3, 3)` `d["stress"]`, with atomic per-crystal
      `records/{mid}.json.gz` `--resume` caching!
 """
@@ -41,8 +41,7 @@ from ase.constraints import FixSymmetry
 from ase.io import read as ase_read
 
 ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[1])))
-PROPHET_VENDOR = ROOT / "third_party" / "prophet"
-for _p in (ROOT, PROPHET_VENDOR, ROOT / "scripts"):
+for _p in (ROOT, ROOT / "scripts"):
     if _p.is_dir() and str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
@@ -56,7 +55,7 @@ from prophet_flow.eval.zero_teacher_firewall import (
     max_force_per_graph,
     stress_voigt_inf_gpa,
 )
-from prophet_flow.models.v50_autonomous_flagship import V50AutonomousCascadeModule, V50StatePurePES
+from prophet_flow.models.autonomous_pes_cascade import V50AutonomousCascadeModule, V50StatePurePES
 from prophet_flow.models.v51_energy_trunk_asvd import V51StatePure10LPES, load_autonomous_cascade_any_version
 
 PHONONDB_TOTAL_CRYSTALS = 103
@@ -275,7 +274,7 @@ def _try_load_cached_record(rec_file: Path) -> Optional[Dict[str, Any]]:
         return None
 
 
-class V50AutonomousConservativeKemioModel:
+class AtomicFlowConservativeKemioModel:
     """100% Teacher-Free Conservative Force/Virial Wrapper for `kemio.AnharmonicPhonons` (`0` Teacher Calls!)."""
 
     CUTOFF_SPHERE_VOL_A3 = (4.0 / 3.0) * math.pi * (7.0 ** 3)
@@ -378,7 +377,7 @@ class V50AutonomousConservativeKemioModel:
                 if "forces" in properties:
                     d["forces"] = f_list[idx]
                 if "stress" in properties:
-                    # Match `46_eval:272, 682` `(3, 3)` symmetric eV/A^3 stress tensor!
+                    # Return `(3, 3)` symmetric eV/A^3 stress tensor matching the kemio PhononDB interface.
                     d["stress"] = s_arr[idx]
                 results.append(d)
 
@@ -450,7 +449,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             max_params=V50_EXACT_TEACHER_PARAM_CEILING,
         )
 
-        sp_model = V50AutonomousConservativeKemioModel(
+        sp_model = AtomicFlowConservativeKemioModel(
             pes_model=cascade.pes_model,
             device=dev,
             firewall=fw,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two-Phase Experimental Pilot: Static-Base Prophet Trajectory Generation + Smooth DFT-Tail Geodesic Splicing.
+"""Two-Phase Pipeline: Static-Base Prophet Trajectory Generation + Smooth DFT-Tail Geodesic Splicing.
 
 Phase 1 (`--phase diagnose`):
   - Samples N=2,000 clean static DFT crystals from `data_store/full_mpa_static_base/lmdb_static_val`.
@@ -66,7 +66,7 @@ from prophet_flow.data.batched_prophet_fire import (
 )
 from prophet_flow.data.leakage_firewall import compute_moyo_prototype
 from prophet_flow.data.trajectory_lmdb import (
-     DEFAULT_ARCLENGTH_QUANTILES,
+    DEFAULT_ARCLENGTH_QUANTILES,
     TrajectoryLMDBDataset,
     TrajectoryLMDBWriter,
     _np_left_polar_align,
@@ -652,7 +652,7 @@ def run_phase1_diagnose(args: argparse.Namespace) -> None:
         device=args.device,
     )
     student_base = evaluate_student_on_val_pairs(relaxer, val_pairs, steps_list=(1, 2, 4))
-    diag["baseline_student_v1_flagship"] = student_base
+    diag["baseline_student_v1"] = student_base
 
     # Quantify ratio of Prophet-tail systematic bias to student's total geometric error vs DFT
     p_rmsd_mean = diag["prophet_to_dft_endpoint_gap_all"]["rmsd_P_to_DFT_A"]["mean"]

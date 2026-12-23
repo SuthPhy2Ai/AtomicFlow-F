@@ -18,7 +18,7 @@ import torch.nn.functional as F
 
 from prophet_flow._vendor.prophet.model import polynomial_cutoff
 from prophet_flow.losses.thermo_physics import build_batched_pbc_graph
-from prophet_flow.losses.v27_hard_slowcook_loss import weighted_dual_slope_coord_loss
+from prophet_flow.losses.hard_regime_flow_loss import weighted_dual_slope_coord_loss
 from prophet_flow.losses.v30_micro_refiner_loss import (
     V30MicroRefinerAuxCriterion,
     V30MicroRefinerLoss,

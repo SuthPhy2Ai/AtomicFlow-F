@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent Full-Corpus Zero-WBM-Leakage & Split-Disjointness Auditor (`v2.2.1-redteam-zero-leakage`).
+"""Independent Full-Corpus Zero-WBM-Leakage & Split-Disjointness Auditor (`v2.2.1-zero-leakage`).
 
 Scans 100% of records across ALL 6 base training & validation LMDBs (plus any `--extra-train-lmdb`
 stores such as `data_store/v27_multi_transmute/lmdb_train_multi_transmute`) on pure CPU
@@ -43,7 +43,7 @@ import pyarrow.parquet as pq
 from ase.data import chemical_symbols
 from pymatgen.core import Composition
 
-BANNED_REDTEAM_IDS = {
+KNOWN_BENCHMARK_AUDIT_IDS = {
     "mp-2235359",
     "mp15w-20459",
     "row-12739",
@@ -207,11 +207,11 @@ def _scan_lmdb_range_worker(
             tid_str = str(rec.get("traj_id", ""))
             base_tid = tid_str.split("_")[0]
             if (
-                tid_str in BANNED_REDTEAM_IDS
-                or base_tid in BANNED_REDTEAM_IDS
-                or str(rec.get("mp_id", "")) in BANNED_REDTEAM_IDS
+                tid_str in KNOWN_BENCHMARK_AUDIT_IDS
+                or base_tid in KNOWN_BENCHMARK_AUDIT_IDS
+                or str(rec.get("mp_id", "")) in KNOWN_BENCHMARK_AUDIT_IDS
             ):
-                raise AssertionError(f"Banned red-team example ID found in {lmdb_file}: {tid_str}")
+                raise AssertionError(f"Known excluded benchmark audit ID found in {lmdb_file}: {tid_str}")
             if not _is_in_mptrj_whitelist(tid_str, src, int(rec.get("climb_mode", 0))):
                 non_mp_pmg_rfs.add(pmg_rf)
             else:
@@ -500,7 +500,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         )
 
     proof = {
-        "audit_version": "v2.7-route3-redteam-zero-leakage" if extra_train_dirs else "v2.2.1-redteam-zero-leakage",
+        "audit_version": "v2.7-route3-zero-leakage" if extra_train_dirs else "v2.2.1-zero-leakage",
         "independent_formula_canonicalizer": "pymatgen.core.Composition(formula).reduced_formula",
         "extra_train_lmdbs": [str(p) for p in extra_train_dirs],
         "wbm_reference": {

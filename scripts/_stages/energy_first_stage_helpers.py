@@ -48,18 +48,20 @@ import torch.nn.functional as F
 import torch.nn.utils.parametrize as parametrize
 import yaml
 
-ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[1])))
+ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[2])))
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
-t21 = importlib.import_module("21_train_v30_micro_refiner")
-t41 = importlib.import_module("41_train_v36_macro_lora")
-t51 = importlib.import_module("51_train_v38_asvd_macro")
-t57 = importlib.import_module("57_train_v40_riemannian_micro")
-t63 = importlib.import_module("63_train_v50_autonomous_flagship")
-p68 = importlib.import_module("68_v51_layerwise_calib_and_probe")
+t21 = importlib.import_module("micro_refiner_helpers")
+t41 = importlib.import_module("macro_lora_helpers")
+t51 = importlib.import_module("asvd_macro_helpers")
+t57 = importlib.import_module("riemannian_micro_helpers")
+t63 = importlib.import_module("autonomous_pes_helpers")
+p68 = importlib.import_module("calibrate_asvd_trunk")
 
 from prophet_flow.eval.zero_teacher_firewall import (
     V50_EXACT_TEACHER_PARAM_CEILING,
@@ -2131,7 +2133,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap.add_argument("--l3-macro-ckpt", type=str, default="")
     ap.add_argument("--l4-bundle-ckpt", type=str, default="")
     ap.add_argument("--l4-gate-json", type=str, default="")
-    ap.add_argument("--vault-dir", type=str, default=str(ROOT / "model_vault" / "v5.1_energy_first_flagship_cycle01"))
+    ap.add_argument("--vault-dir", type=str, default=str(ROOT / "checkpoints" / "v51_energy_first_vault"))
     ap.add_argument("--resume", type=str, default=None)
     ap.add_argument("--max-steps", type=int, default=None)
     ap.add_argument("--grad-accum-steps", type=int, default=1)

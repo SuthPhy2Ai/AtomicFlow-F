@@ -52,7 +52,7 @@ from prophet_flow.losses.v50_multitask_pes_flow_loss import (
     build_paired_phonon_and_voigt_twins,
     convert_vasp_kbar_stress_to_tensile_eva3,
 )
-from prophet_flow.models.v50_autonomous_flagship import extract_prophet_arch_metadata_and_sd
+from prophet_flow.models.autonomous_pes_cascade import extract_prophet_arch_metadata_and_sd
 
 
 def _voigt6_or_33_to_sym33(s_arr: np.ndarray) -> np.ndarray:

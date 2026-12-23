@@ -1,4 +1,4 @@
-r"""AtomicFlow V5.0 Flagship (`V5.0-TriLoRA-ASVD-PES`, `< 62,296,064` Exact `1.0x` Teacher Ceiling).
+r"""AtomicFlow Autonomous PES & Quotient-Flow Cascade (`V5.0-TriLoRA-ASVD-PES`, `< 62,296,064` Exact `1.0x` Teacher Ceiling).
 
 `100%` Teacher-Free Autonomous Crystal Relaxation + Arbitrary-Frame `(E, F, sigma)` Multi-Task Architecture:
   1. **Three-Way Zero-Copy Shared `6L` Trunk (`40,027,648` floats)**:
@@ -2299,7 +2299,7 @@ class V50AutonomousCascadeModule(nn.Module):
         return inst
 
 
-def build_v50_autonomous_flagship_from_v40_anchor(
+def build_autonomous_pes_cascade_from_v40_anchor(
     base_trunk_ckpt_path: Union[str, Path],
     macro_lora_ckpt_path: Union[str, Path],
     micro_v40_ckpt_path: Union[str, Path],
@@ -2313,7 +2313,7 @@ def build_v50_autonomous_flagship_from_v40_anchor(
     device: Optional[Union[str, torch.device]] = None,
     max_total_params: int = V50_EXACT_TEACHER_PARAM_CEILING,
 ) -> V50AutonomousCascadeModule:
-    """Training-time builder: warm-starts `V5.0` from confirmed best `V4.0` Flagship (`0.0 ULP` Step-0 parity!)."""
+    """Training-time builder: warm-starts the autonomous PES cascade from a V4.0 micro anchor (`0.0 ULP` Step-0 parity)."""
     dev_obj = torch.device("cuda:0" if torch.cuda.is_available() else "cpu") if device is None else torch.device(device)
     if dev_obj.type == "cuda" and torch.cuda.is_available():
         if dev_obj.index is None:

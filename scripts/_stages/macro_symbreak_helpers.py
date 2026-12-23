@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Isolated P1-B / V3.3 Symmetry-Breaking + Edge-Spring + Exact-F0 6L Macro Trainer.
 
-Warm-starts cleanly from `model_vault/v2.7_cycle02/champion.pt` (`43.6M` 6L Macro) with:
+Warm-starts cleanly from `checkpoints/base_trunk_6l.pt` (`43.6M` 6L Macro) with:
   1. `fp32` Spherical Harmonics & `fp32` Manifold Stepping (`fp32_sh_and_step=True`);
   2. Zero-initialized `MacroPairwiseEdgeSpringHead` (`enable_edge_spring=True`, `< 70K` params, `4.5 A`);
   3. Gated `1.5 mA` Hemisphere-Coset-Aligned Wyckoff Symmetry-Breaking Seed (`enable_wyckoff_seed=True`,
@@ -23,9 +23,15 @@ import json
 import math
 import os
 import random
+import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+ROOT = Path(__file__).resolve().parents[2]
+for _p in (ROOT, ROOT / "scripts", ROOT / "scripts" / "_stages"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
@@ -451,7 +457,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--config",
         type=str,
-        default="configs/train_v33_macro_cycle01.yaml",
+        default="configs/stage_l3_l4_flow.yaml",
     )
     p.add_argument("--train-lmdb", type=str, default=None)
     p.add_argument("--val-lmdb", type=str, default=None)
@@ -680,7 +686,7 @@ def main() -> None:
     ).to(device)
 
     if has_init_weights and args.resume is None:
-        ckpt_init = torch.load(init_w_path, map_location="cpu")
+        ckpt_init = torch.load(init_w_path, map_location="cpu", weights_only=False)
         src_sd = ckpt_init.get("ema_state_dict") or ckpt_init.get("model_state_dict") or ckpt_init
         student.load_state_dict_compat(
             src_sd,
@@ -734,7 +740,7 @@ def main() -> None:
         )
 
     if args.resume is not None and Path(args.resume).is_file():
-        ckpt = torch.load(args.resume, map_location="cpu")
+        ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
         student.load_state_dict_compat(ckpt["model_state_dict"], use_kernel=effective_use_kernel)
         if "ema_state_dict" in ckpt:
             ema_model.load_state_dict_compat(ckpt["ema_state_dict"], use_kernel=effective_use_kernel)

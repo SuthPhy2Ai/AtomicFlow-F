@@ -12,13 +12,13 @@ This guide documents the complete **4-stage progressive decoupled training pipel
 
 | Stage | Script | Config | Steps | Trainable Components | Core Physical Objective |
 | :---: | :--- | :--- | ---: | :--- | :--- |
-| **L0** | `scripts/68_v51_layerwise_calib_and_probe.py --mode l0_calibrate` | — | 0 (closed-form) | 10L `Seq-ASVD-RRR` scalar projections | Activation-whitened topological SVD calibration of `Prophet-OAME-MBD` |
-| **L1a** | `scripts/73_train_v53c_cascade.py --stage l1_v53_5pt_anharmonic_pes` | `configs/v53_l1a_suite.yaml` | 10,000 | 10L PES trunk (`E + F`) | 5-point `(0, ±δ, ±2δ)` localized supercell `FC2 + FC3 + FC4`, 4-interval Cauchy-Born work, 2.4 meV anti-overbinding DDP zero-bias anchor |
-| **L1b** | `scripts/73_train_v53c_cascade.py --stage l1_v53_5pt_anharmonic_pes` | `configs/v53_l1b_suite.yaml` | 12,000 | 10L PES trunk (`E + F`) | Low-LR continuation (`lr_asvd=1.0e-5`, `--l1-warmstart-ckpt`) on soft-ionic/halide/pnictide anharmonic supercells |
-| **L1c** | `scripts/73_train_v53c_cascade.py --stage l1_v53_5pt_anharmonic_pes` | `configs/v53_l1c_suite.yaml` | 12,000 | 10L PES trunk (`E + F`) → **0-ULP Lock** | Terminal cosine polish (`lr_asvd=6e-6`, `lr_dense=6e-7`, `--l1-warmstart-ckpt`), then permanently freeze trunk (`SHA-256 = 98aee694...885c`) |
-| **L2** | `scripts/68_v51_layerwise_calib_and_probe.py --mode l2_fixed_geo_audit` | — | Audit only | None (frozen) | Verify zero-teacher readout on fixed `Val 2,000` geometry (`MAE = 1.153 meV/atom`, `bias = -0.092 meV`) |
-| **L3** | `scripts/73_train_v53c_cascade.py --stage l3_v53_macro_heal` | `configs/v53c_l3_l4_suite.yaml` | 6,000 | Macro Flow LoRA (`K = 2`) | Quotient-manifold periodic zero-CoM + log-Euclidean cell-strain transport + `V33SymBreakMacroAux` (`Val K2 RMSD = 0.05623 Å`) |
-| **L4** | `scripts/73_train_v53c_cascade.py --stage l4_v53_micro_k3_riemannian` | `configs/v53c_l3_l4_suite.yaml` | 10,000 | Micro Flow LoRA (`K = 3`) + Riemannian heads | SPD Riemannian metric + 6×6 Voigt pullback + unrolled `K = 3` terminal polish + `K = 2` vs `K = 3` tournament & `ZeroTeacherFirewall` Vault export (`Val K3 RMSD = 0.05318 Å`, `E_Rel = 1.481 meV`) |
+| **L0** | `scripts/calibrate_asvd_trunk.py --mode l0_calibrate` | — | 0 (closed-form) | 10L `Seq-ASVD-RRR` scalar projections | Activation-whitened topological SVD calibration of `Prophet-OAME-MBD` |
+| **L1a** | `scripts/train_cascade.py --stage l1_v53_5pt_anharmonic_pes` | `configs/stage_l1a_pes.yaml` | 10,000 | 10L PES trunk (`E + F`) | 5-point `(0, ±δ, ±2δ)` localized supercell `FC2 + FC3 + FC4`, 4-interval Cauchy-Born work, 2.4 meV anti-overbinding DDP zero-bias anchor |
+| **L1b** | `scripts/train_cascade.py --stage l1_v53_5pt_anharmonic_pes` | `configs/stage_l1b_pes.yaml` | 12,000 | 10L PES trunk (`E + F`) | Low-LR continuation (`lr_asvd=1.0e-5`, `--l1-warmstart-ckpt`) on soft-ionic/halide/pnictide anharmonic supercells |
+| **L1c** | `scripts/train_cascade.py --stage l1_v53_5pt_anharmonic_pes` | `configs/stage_l1c_pes.yaml` | 12,000 | 10L PES trunk (`E + F`) → **0-ULP Lock** | Terminal cosine polish (`lr_asvd=6e-6`, `lr_dense=6e-7`, `--l1-warmstart-ckpt`), then permanently freeze trunk (`SHA-256 = 98aee694...885c`) |
+| **L2** | `scripts/calibrate_asvd_trunk.py --mode l2_fixed_geo_audit` | — | Audit only | None (frozen) | Verify zero-teacher readout on fixed `Val 2,000` geometry (`MAE = 1.153 meV/atom`, `bias = -0.092 meV`) |
+| **L3** | `scripts/train_cascade.py --stage l3_v53_macro_heal` | `configs/stage_l3_l4_flow.yaml` | 6,000 | Macro Flow LoRA (`K = 2`) | Quotient-manifold periodic zero-CoM + log-Euclidean cell-strain transport + `V33SymBreakMacroAux` (`Val K2 RMSD = 0.05623 Å`) |
+| **L4** | `scripts/train_cascade.py --stage l4_v53_micro_k3_riemannian` | `configs/stage_l3_l4_flow.yaml` | 10,000 | Micro Flow LoRA (`K = 3`) + Riemannian heads | SPD Riemannian metric + 6×6 Voigt pullback + unrolled `K = 3` terminal polish + `K = 2` vs `K = 3` tournament & `ZeroTeacherFirewall` Vault export (`Val K3 RMSD = 0.05318 Å`, `E_Rel = 1.481 meV`) |
 
 ---
 
@@ -40,7 +40,7 @@ This guide documents the complete **4-stage progressive decoupled training pipel
    pip install -r requirements.txt && pip install --no-deps --no-build-isolation -e .
    pip install lmdb lz4 msgpack pyarrow matscipy torch-geometric pytest
    ```
-2. Place `prophet-oame-mbd.pt` in `./checkpoints/prophet-oame-mbd.pt` and build or stage the curated training LMDBs + calibration sidecar under `./data_store/` using the scripts in [`scripts/data_prep/`](../scripts/data_prep/) and `scripts/62_prepare_v50_mptrj_calibration.py` (see [`docs/DATASETS.md`](DATASETS.md) and `configs/v53c_l3_l4_suite.yaml`).
+2. Place `prophet-oame-mbd.pt` in `./checkpoints/prophet-oame-mbd.pt` and build or stage the curated training LMDBs + calibration sidecar under `./data_store/` using the scripts in [`scripts/data_prep/`](../scripts/data_prep/) and `scripts/prepare_mptrj_calibration.py` (see [`docs/DATASETS.md`](DATASETS.md) and `configs/stage_l3_l4_flow.yaml`).
 
 ### Fast 4-Step Smoke Test (Recommended First)
 

@@ -1,17 +1,17 @@
-# AtomicFlow-F V5.3c Stage L1c terminal cosine polish config (12,000 steps)
-# Derived from configs/v53_l1b_suite.yaml (same objective & exclusions as L1a/L1b).
-# Only changes vs L1b: experiment_name, output_dir, seed(comment), l1_v53.{seed,cooldown_start_step,lr_asvd,lr_dense,lr_dir_head}.
-experiment_name: v53c_l1c_continue_energy_trunk
-seed: 5500  # note: unused by main() (hardcoded 5300); active L1 seed is l1_v53.seed=5501
+# AtomicFlow-F Stage L1c terminal cosine polish config (12,000 steps)
+# Derived from configs/stage_l1b_pes.yaml (same objective & exclusions as L1a/L1b).
+# Overrides: experiment_name, output_dir, l1_v53.{seed,cooldown_start_step,lr_asvd,lr_dense,lr_dir_head}.
+experiment_name: atomicflow_f_stage_l1c_pes
+seed: 5500  # active L1 seed is l1_v53.seed=5501
 
 paths:
   prophet_checkpoint: ./checkpoints/prophet-oame-mbd.pt
-  base_trunk_checkpoint: ./model_vault/v2.7_cycle02/champion.pt
-  macro_lora_checkpoint: ./model_vault/v3.6_duallora_58m_cycle01/champion_macro_lora.pt
-  micro_v40_checkpoint: ./model_vault/v4.1_riemannian_p3_58m_cycle01/champion.pt
-  v52_l1_healed_pes_ckpt: ./data_store/runs_v52_anharmonic/L1_v52_anharmonic_pes_8k/l1_healed_10l_pes.pt
-  v52_autonomous_bundle: ./model_vault/v5.2_anharmonic_flagship_cycle01/autonomous_champion.pt
-  phonondb103_exclude_json: ./model_vault/v5.2_anharmonic_flagship_cycle01/official_phonondb103_cps_summary.json
+  base_trunk_checkpoint: ./checkpoints/warmstart/base_trunk.pt
+  macro_lora_checkpoint: ./checkpoints/warmstart/macro_lora.pt
+  micro_v40_checkpoint: ./checkpoints/warmstart/micro_riemannian.pt
+  v52_l1_healed_pes_ckpt: ./data_store/runs_atomicflow_f/L1b_pes_12k/l1_healed_10l_pes.pt
+  v52_autonomous_bundle: ./checkpoints/warmstart/prior_autonomous_bundle.pt
+  phonondb103_exclude_json: data/phonons/2024-11-09-kappas-phononDB-PBE-noNAC.json.gz
   calib_dir: ./data_store/v50_autonomous_calib
   train_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_train_combined
   train_lmdb_dirs:
@@ -23,12 +23,12 @@ paths:
     - ./data_store/v27_multi_transmute/lmdb_train_multi_transmute
     - ./data_store/v40_p3_multi_transmute_extra40k/lmdb_train_multi_transmute
   val_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_val_combined
-  output_dir: ./data_store/runs_v53c_l1c
+  output_dir: ./data_store/runs_atomicflow_f/L1c_pes_12k
 
 model:
   use_kernel: true
-  # boost_v53: reinvests +244,736 of V5.2's 288,228 unused margin into Micro FFN-hot, Ada(lam/secant), & mix_scalars
-  # Exact verified unique params: 62,252,572 < 62,296,064 (+43,492 safety margin, 312 shared trunk ptrs!)
+  # Expanded Micro FFN-hot, Ada(lam/secant), and mix_scalars rank schedule
+  # Exact verified unique params: 62,248,732 < 62,296,064 (312 shared trunk pointers)
   flow_rank_config:
     tap_layers: [0, 2, 4, 6, 7, 8]
     hotspot_tap_indices: [1, 4]
@@ -51,7 +51,7 @@ l1_v53:
   # L1c overrides vs L1b (warm-started from L1b/l1_healed_10l_pes.pt, step 12000, sel=-4.2821):
   # Loss weights, data pools, and PhononDB-103/Val2000/WBM exclusions are 100% UNCHANGED.
   # lr_asvd=6.0e-6 (0.6x L1b peak 1.0e-5), final LR=3.0e-7. l1_v53.seed=5501 re-seeds sampler/dataset/mp_rng
-  # via scripts/73_train_v53c_cascade.py (global RNG 5300 & MPtrj coin remain hardcoded).
+  # via scripts/train_cascade.py.
   seed: 5501
   max_steps: 12000
   warmup_steps: 300

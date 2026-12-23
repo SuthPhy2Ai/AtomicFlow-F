@@ -30,14 +30,14 @@ To avoid inflating dataset counts with data augmentation, all multi-view climbin
 
 | Pool Directory (under `./data_store/`) | Role | Raw Records | Runtime Excluded | Active Records | Unique Parents | Builder Script |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
-| `tier2_hard_regime/lmdb_train_combined` | Flow + L1 | 74,681 | 0 | 74,681 | 35,803 | [`06_generate_hard_regime_trajectories.py`](../scripts/data_prep/06_generate_hard_regime_trajectories.py) |
-| `exp_dft_tail_splicing/lmdb_train_spliced` | Flow + L1 | 12,000 | 3 | 11,997 | 11,997 | [`10_pilot_dft_tail_splicing.py`](../scripts/data_prep/10_pilot_dft_tail_splicing.py) |
-| `omat24_spliced/lmdb_train_omat24_spliced` | Flow + L1 | 60,773 | 0 | 60,773 | 55,726 | [`12_build_omat24_spliced_lmdb.py`](../scripts/data_prep/12_build_omat24_spliced_lmdb.py) |
-| `v27_multi_transmute/lmdb_train_multi_transmute` | Flow | 20,324 | 2 | 20,322 | 19,945 | [`20_build_multi_element_transmute.py`](../scripts/data_prep/20_build_multi_element_transmute.py) |
-| `v40_p3_multi_transmute_extra40k/lmdb_train_multi_transmute` | Flow | 41,015 | 0 | 41,015 | 39,433 | [`20_build_multi_element_transmute.py`](../scripts/data_prep/20_build_multi_element_transmute.py) |
-| `full_mpa_static_base/lmdb_static_train` | Static Anchor | 580,174 | 60 | 580,114 | 580,114 | [`09_build_full_mpa_static_base.py`](../scripts/data_prep/09_build_full_mpa_static_base.py) |
-| `omat24_spliced/lmdb_static_salex_train` | Static Anchor | 123,500 | 0 | 123,500 | 123,500 | [`12_build_omat24_spliced_lmdb.py`](../scripts/data_prep/12_build_omat24_spliced_lmdb.py) |
-| `v50_autonomous_calib/v50_mptrj_dft_frames.pt` | L1 PES | 160,000 | 50 | 159,950 | 76,943 | [`62_prepare_v50_mptrj_calibration.py`](../scripts/62_prepare_v50_mptrj_calibration.py) |
+| `tier2_hard_regime/lmdb_train_combined` | Flow + L1 | 74,681 | 0 | 74,681 | 35,803 | [`generate_hard_regime_trajectories.py`](../scripts/data_prep/generate_hard_regime_trajectories.py) |
+| `exp_dft_tail_splicing/lmdb_train_spliced` | Flow + L1 | 12,000 | 3 | 11,997 | 11,997 | [`build_dft_tail_spliced_pool.py`](../scripts/data_prep/build_dft_tail_spliced_pool.py) |
+| `omat24_spliced/lmdb_train_omat24_spliced` | Flow + L1 | 60,773 | 0 | 60,773 | 55,726 | [`build_omat24_spliced_pool.py`](../scripts/data_prep/build_omat24_spliced_pool.py) |
+| `v27_multi_transmute/lmdb_train_multi_transmute` | Flow | 20,324 | 2 | 20,322 | 19,945 | [`build_multi_element_transmute.py`](../scripts/data_prep/build_multi_element_transmute.py) |
+| `v40_p3_multi_transmute_extra40k/lmdb_train_multi_transmute` | Flow | 41,015 | 0 | 41,015 | 39,433 | [`build_multi_element_transmute.py`](../scripts/data_prep/build_multi_element_transmute.py) |
+| `full_mpa_static_base/lmdb_static_train` | Static Anchor | 580,174 | 60 | 580,114 | 580,114 | [`build_static_dft_base.py`](../scripts/data_prep/build_static_dft_base.py) |
+| `omat24_spliced/lmdb_static_salex_train` | Static Anchor | 123,500 | 0 | 123,500 | 123,500 | [`build_omat24_spliced_pool.py`](../scripts/data_prep/build_omat24_spliced_pool.py) |
+| `v50_autonomous_calib/v50_mptrj_dft_frames.pt` | L1 PES | 160,000 | 50 | 159,950 | 76,943 | [`prepare_mptrj_calibration.py`](../scripts/prepare_mptrj_calibration.py) |
 | **Global Deduplicated Union** | **All** | **1,072,467** | **115** | **1,072,352** | **725,317** | [`audit_independent_parent_crystals.py`](../scripts/data_prep/audit_independent_parent_crystals.py) |
 
 ### Cross-Database Deduplication Lower Bound
@@ -52,9 +52,9 @@ Because AtomicFlow relaxes unrelaxed substituted crystals in 5 forward passes, *
 
 | Pool | Generator Script | Substitutions (`k`) | Active Trajectories | Parent Seed Origin |
 | :--- | :--- | :---: | ---: | :--- |
-| `tier2_train_combined` (`climb_mode=5`) | [`06_generate_hard_regime_trajectories.py`](../scripts/data_prep/06_generate_hard_regime_trajectories.py) | `k = 1` | **3,875** | `2,353` Alexandria (`salex_clean`) + `1,522` MP (`mptrj`) from `tier1_100k/anchors` (train split) |
-| `v27_multi_transmute` | [`20_build_multi_element_transmute.py`](../scripts/data_prep/20_build_multi_element_transmute.py) | `k ∈ {2, 3, 4, 5}` | **20,322** *(20,324 raw, 2 runtime-excluded)* | Clean train-only `full_mpa_static_train` + `tier1_100k/lmdb_train` |
-| `v40_p3_multi_transmute` | [`20_build_multi_element_transmute.py`](../scripts/data_prep/20_build_multi_element_transmute.py) | `k ∈ {2, 3, 4, 5}` | **41,015** | Clean train-only `full_mpa_static_train` + `tier1_100k/lmdb_train` |
+| `tier2_train_combined` (`climb_mode=5`) | [`generate_hard_regime_trajectories.py`](../scripts/data_prep/generate_hard_regime_trajectories.py) | `k = 1` | **3,875** | `2,353` Alexandria (`salex_clean`) + `1,522` MP (`mptrj`) from `tier1_100k/anchors` (train split) |
+| `v27_multi_transmute` | [`build_multi_element_transmute.py`](../scripts/data_prep/build_multi_element_transmute.py) | `k ∈ {2, 3, 4, 5}` | **20,322** *(20,324 raw, 2 runtime-excluded)* | Clean train-only `full_mpa_static_train` + `tier1_100k/lmdb_train` |
+| `v40_p3_multi_transmute` | [`build_multi_element_transmute.py`](../scripts/data_prep/build_multi_element_transmute.py) | `k ∈ {2, 3, 4, 5}` | **41,015** | Clean train-only `full_mpa_static_train` + `tier1_100k/lmdb_train` |
 | **Total Transmuted** | — | **`k = 1..5`** | **65,212** | **50,485 Alexandria + 14,727 MP (`57,233` unique seeds)** |
 
 Exact substitution-order histogram across all `65,212` active transmuted trajectories (from [`results/manifest_export_summary.json`](../results/manifest_export_summary.json)):
@@ -62,8 +62,8 @@ Exact substitution-order histogram across all `65,212` active transmuted traject
 
 **Construction Recipes (Zero WBM Formulas or Structures Used)**:
 - **Parent Pool Provenance (`65,212` trajectories from `57,233` unique non-WBM train-only seeds)**: `35,726` `static_train:salex_full`, `12,406` `tier1_train:salex_clean`, `8,570` `tier1_train:mptrj`, `4,293` `static_train:mp15w_full`, `2,353` `tier2:salex_clean_transmuted`, `1,522` `tier2:mptrj_transmuted`, `285` `static_train:mp15w_non_mptrj_gate1`, and `57` `tier1_train:mp15w_non_mptrj_gate1` (never touching any validation split).
-- **Generator A — `k = 1` Single-Element Hard-Regime Transmutations (`3,875` trajectories, [`06_generate_hard_regime_trajectories.py`](../scripts/data_prep/06_generate_hard_regime_trajectories.py), `climb_mode = 5`)**: Samples train-split anchors from `tier1_100k/anchors`, performs full- or half-site single-species substitution from first-principles same/adjacent-group periodic-table tables (no WBM formulas/structures inspected), rescales cell volume by covalent-radius cubed ratios with hard-regime anisotropic cell strain (`±8–22%`), atomic displacement shock (`0.38–0.88 Å`), and repulsive-core guard (`d_ij >= 0.76 (r_i + r_j)`), filters pre-FIRE via `HardRegimeSplitGuard` (0% WBM formula overlap & 0% opposite-split overlap), relaxes offline with frozen `Prophet-OAME-MBD` (`BatchedProphetFIRE`, `fmax <= 0.03 eV/Å`), and filters post-FIRE via `WBMLeakageFirewall`.
-- **Generator B — `k = 2..5` Multi-Element Combinatorial Transmutations (`61,337` trajectories, [`20_build_multi_element_transmute.py`](../scripts/data_prep/20_build_multi_element_transmute.py))**: Samples clean train-only seeds from `full_mpa_static_train` and `tier1_100k/lmdb_train`, replaces `k ∈ {2..5}` elements via first-principles periodic-table similarity groups plus crystallographic superlattice site-splitting on binary/ternary parents to form ordered 3–5 element cells (zero WBM formulas or structures used), rescales volume by covalent-radius cubed ratios with mild anisotropic shear (`0.02–0.08`), symmetry-breaking jitter (`0.06–0.22 Å`), and repulsive-core guard (`d_ij >= 0.76 (r_i + r_j)`), relaxes offline with `BatchedProphetFIRE` (`fmax <= 0.03 eV/Å`), and enforces 3-stage generation-time `WBMLeakageFirewall` filtering (pre-substitution formula, pre-FIRE initial geometry, and post-FIRE relaxed geometry).
+- **Generator A — `k = 1` Single-Element Hard-Regime Transmutations (`3,875` trajectories, [`generate_hard_regime_trajectories.py`](../scripts/data_prep/generate_hard_regime_trajectories.py), `climb_mode = 5`)**: Samples train-split anchors from `tier1_100k/anchors`, performs full- or half-site single-species substitution from first-principles same/adjacent-group periodic-table tables (no WBM formulas/structures inspected), rescales cell volume by covalent-radius cubed ratios with hard-regime anisotropic cell strain (`±8–22%`), atomic displacement shock (`0.38–0.88 Å`), and repulsive-core guard (`d_ij >= 0.76 (r_i + r_j)`), filters pre-FIRE via `HardRegimeSplitGuard` (0% WBM formula overlap & 0% opposite-split overlap), relaxes offline with frozen `Prophet-OAME-MBD` (`BatchedProphetFIRE`, `fmax <= 0.03 eV/Å`), and filters post-FIRE via `WBMLeakageFirewall`.
+- **Generator B — `k = 2..5` Multi-Element Combinatorial Transmutations (`61,337` trajectories, [`build_multi_element_transmute.py`](../scripts/data_prep/build_multi_element_transmute.py))**: Samples clean train-only seeds from `full_mpa_static_train` and `tier1_100k/lmdb_train`, replaces `k ∈ {2..5}` elements via first-principles periodic-table similarity groups plus crystallographic superlattice site-splitting on binary/ternary parents to form ordered 3–5 element cells (zero WBM formulas or structures used), rescales volume by covalent-radius cubed ratios with mild anisotropic shear (`0.02–0.08`), symmetry-breaking jitter (`0.06–0.22 Å`), and repulsive-core guard (`d_ij >= 0.76 (r_i + r_j)`), relaxes offline with `BatchedProphetFIRE` (`fmax <= 0.03 eV/Å`), and enforces 3-stage generation-time `WBMLeakageFirewall` filtering (pre-substitution formula, pre-FIRE initial geometry, and post-FIRE relaxed geometry).
 - **Post-Hoc Full-Archive Verification**: Independent auditing of all **65,212** exported initial and relaxed transmuted structures against `2026-11-19-wbm-summary.csv.gz` + `moyopy 0.22.0` (`parse_formula_string` and `pymatgen.core.Composition`) confirms **0 WBM reduced-formula hits and 0 WBM prototype hits** on both initial and relaxed endpoints.
 
 ---
@@ -73,7 +73,7 @@ Exact substitution-order histogram across all `65,212` active transmuted traject
 ### Overlap Filter & Data-Prep Code (Published in This Repository)
 
 - **Overlap Filter Implementation**: [`prophet_flow/data/leakage_firewall.py`](../prophet_flow/data/leakage_firewall.py) (`WBMLeakageFirewall`, enforcing Gate-1 unconditional reduced-formula exclusion on all non-MPtrj / Alexandria / synthetic structures, Gate-2 primitive-cell Cheshire-invariant `moyopy` + `spglib` + initial/relaxed AFLOW `protostructure_spglib` deduplication, and Gate-3 composition-disjoint train/val splitting).
-- **Data-Prep & Verification Scripts**: [`scripts/data_prep/`](../scripts/data_prep/) (all pool builders, transmutation generators, `10_verify_zero_wbm_leakage.py`, `export_training_manifest.py`, and `verify_wbm_overlap_from_manifest.py`).
+- **Data-Prep & Verification Scripts**: [`scripts/data_prep/`](../scripts/data_prep/) (all pool builders, transmutation generators, `verify_zero_wbm_leakage.py`, `export_training_manifest.py`, and `verify_wbm_overlap_from_manifest.py`).
 
 ### Published Training Structure Lists & Transmuted Archive
 
@@ -136,7 +136,7 @@ Each LMDB directory contains `trajectories.lmdb` + `meta_index.parquet`. Each se
 
 ```bash
 # 1. Build v50_mptrj_dft_frames.pt and val_2000_pes_phonon_ref.pt from MPtrj + Val 2,000
-python scripts/62_prepare_v50_mptrj_calibration.py --help
+python scripts/prepare_mptrj_calibration.py --help
 
 # 2. Download the published training manifest & 65,212 transmuted structures from Release v1.0.0
 mkdir -p release_assets
@@ -184,4 +184,4 @@ To respect upstream licensing and keep this repository lightweight, **raw third-
 | **PhononDB-103** | Anharmonic thermal conductivity benchmark (0% supercell force/κ labels in training; disclosed via `test_set_informed: [discovery, phonons]`) | [PhononDB (A. Togo)](https://github.com/atztogo/phonondb) · [Matbench Discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 |
 
 > [!NOTE]
-> **Attribution & Provenance**: AtomicFlow-F student training accesses only public `CC-BY-4.0` structures (`MPtrj`, `Alexandria`/`sAlex`, `OMat24`) and never directly accesses or redistributes upstream third-party proprietary or non-commercial DFT archives. All zero-leakage filtering (`prophet_flow/data/leakage_firewall.py`), data preparation & transmutation scripts (`scripts/data_prep/`), calibration (`scripts/62_prepare_v50_mptrj_calibration.py`), and multi-stage training code (`scripts/train_atomicflow_f.sh`) are provided in this repository under the MIT License.
+> **Attribution & Provenance**: AtomicFlow-F student training accesses only public `CC-BY-4.0` structures (`MPtrj`, `Alexandria`/`sAlex`, `OMat24`) and never directly accesses or redistributes upstream third-party proprietary or non-commercial DFT archives. All zero-leakage filtering (`prophet_flow/data/leakage_firewall.py`), data preparation & transmutation scripts (`scripts/data_prep/`), calibration (`scripts/prepare_mptrj_calibration.py`), and multi-stage training code (`scripts/train_atomicflow_f.sh`) are provided in this repository under the MIT License.

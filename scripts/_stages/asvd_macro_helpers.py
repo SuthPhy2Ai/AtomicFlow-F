@@ -46,11 +46,13 @@ try:
 except RuntimeError:
     pass
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
 from prophet_flow.data import (
     CompositionClusteredBatchSampler,
@@ -76,8 +78,8 @@ from prophet_flow.models.v38_hybrid_asvd_cascade import (
     verify_v38_macro_checkpoint_dict,
 )
 
-t41 = importlib.import_module("41_train_v36_macro_lora")
-mod44 = importlib.import_module("44_eval_v36_wbm_pure_student")
+t41 = importlib.import_module("macro_lora_helpers")
+mod44 = importlib.import_module("duallora_eval_helpers")
 
 
 def build_v38_macro_optimizer_and_scheduler(

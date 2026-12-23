@@ -1364,7 +1364,7 @@ def process_hard_split(
         with open(done_marker, "r", encoding="utf-8") as fh:
             saved_summary = json.load(fh)
         print(
-            f"[06_hard][{split_name}][shard {args.shard_id}/{args.num_shards}] "
+            f"[hard_regime][{split_name}][shard {args.shard_id}/{args.num_shards}] "
             f"Already completed ({saved_summary.get('written_trajectories', 0)} trajs); skipping on crash-safe resume.",
             flush=True,
         )
@@ -1506,7 +1506,7 @@ def process_hard_split(
         total_written = writer._count
         total_crossed = sum(1 for r in writer._meta_rows if r["is_basin_crossed"])
         print(
-            f"[06_hard][{split_name}][shard {args.shard_id}/{args.num_shards}] "
+            f"[hard_regime][{split_name}][shard {args.shard_id}/{args.num_shards}] "
             f"Crash-safe resume active: {total_written} existing records loaded from {lmdb_dir}",
             flush=True,
         )
@@ -1653,7 +1653,7 @@ def process_hard_split(
         conv_pct = 100.0 * total_converged / max(session_attempted, 1)
         peak_mib = _peak_gpu_mib(args.device)
         print(
-            f"[06_hard][{split_name}][shard {args.shard_id}/{args.num_shards}] "
+            f"[hard_regime][{split_name}][shard {args.shard_id}/{args.num_shards}] "
             f"chunk={mc_idx}/{len(macro_chunks)} tasks={total_attempted}/{total_planned} "
             f"written={total_written} conv={conv_pct:.1f}% crossed={total_crossed} "
             f"tunneled={total_tunneled} (paired={total_tunnel_paired}) "

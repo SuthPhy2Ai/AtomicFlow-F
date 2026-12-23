@@ -1,17 +1,15 @@
-# AtomicFlow-F V5.3c Stage L1b continuation config (12,000 steps)
-# Derived from configs/v53_l1a_suite.yaml with lower LR continuation overrides.
-# Overrides: experiment_name, seed, paths.output_dir, l1_v53.{max_steps,warmup_steps,cooldown_start_step,lr_asvd,lr_dense,lr_dir_head,seed}.
-experiment_name: v53b_l1b_continue_energy_trunk
-seed: 5400
+# AtomicFlow-F Stage L1a conservative PES training config (10,000 steps)
+experiment_name: atomicflow_f_stage_l1a_pes
+seed: 5300
 
 paths:
   prophet_checkpoint: ./checkpoints/prophet-oame-mbd.pt
-  base_trunk_checkpoint: ./model_vault/v2.7_cycle02/champion.pt
-  macro_lora_checkpoint: ./model_vault/v3.6_duallora_58m_cycle01/champion_macro_lora.pt
-  micro_v40_checkpoint: ./model_vault/v4.1_riemannian_p3_58m_cycle01/champion.pt
-  v52_l1_healed_pes_ckpt: ./data_store/runs_v52_anharmonic/L1_v52_anharmonic_pes_8k/l1_healed_10l_pes.pt
-  v52_autonomous_bundle: ./model_vault/v5.2_anharmonic_flagship_cycle01/autonomous_champion.pt
-  phonondb103_exclude_json: ./model_vault/v5.2_anharmonic_flagship_cycle01/official_phonondb103_cps_summary.json
+  base_trunk_checkpoint: ./checkpoints/warmstart/base_trunk.pt
+  macro_lora_checkpoint: ./checkpoints/warmstart/macro_lora.pt
+  micro_v40_checkpoint: ./checkpoints/warmstart/micro_riemannian.pt
+  v52_l1_healed_pes_ckpt: ./data_store/runs_atomicflow_f/L0_seq_asvd_calib/l0_seq_asvd_10l_init.pt
+  v52_autonomous_bundle: ./checkpoints/warmstart/prior_autonomous_bundle.pt
+  phonondb103_exclude_json: data/phonons/2024-11-09-kappas-phononDB-PBE-noNAC.json.gz
   calib_dir: ./data_store/v50_autonomous_calib
   train_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_train_combined
   train_lmdb_dirs:
@@ -23,12 +21,12 @@ paths:
     - ./data_store/v27_multi_transmute/lmdb_train_multi_transmute
     - ./data_store/v40_p3_multi_transmute_extra40k/lmdb_train_multi_transmute
   val_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_val_combined
-  output_dir: ./data_store/runs_v53b_l1b
+  output_dir: ./data_store/runs_atomicflow_f/L1a_pes_10k
 
 model:
   use_kernel: true
-  # boost_v53: reinvests +244,736 of V5.2's 288,228 unused margin into Micro FFN-hot, Ada(lam/secant), & mix_scalars
-  # Exact verified unique params: 62,252,572 < 62,296,064 (+43,492 safety margin, 312 shared trunk ptrs!)
+  # Expanded Micro FFN-hot, Ada(lam/secant), and mix_scalars rank schedule
+  # Exact verified unique params: 62,248,732 < 62,296,064 (312 shared trunk pointers)
   flow_rank_config:
     tap_layers: [0, 2, 4, 6, 7, 8]
     hotspot_tap_indices: [1, 4]
@@ -48,16 +46,12 @@ model:
     micro_r_ada: 40
 
 l1_v53:
-  # L1b continuation overrides vs L1a (loss weights, gates, and data exclusions unchanged).
-  # l1_v53.seed re-seeds sampler/dataset/mp_rng via scripts/73_train_v53c_cascade.py.
-  # LR is ~0.29x of the L1a peak; cosine cooldown scales with total_steps=12000.
-  seed: 5401
-  max_steps: 12000
-  warmup_steps: 300
-  cooldown_start_step: 4500
-  lr_asvd: 1.0e-5
-  lr_dense: 1.0e-6
-  lr_dir_head: 3.3e-5
+  max_steps: 10000
+  warmup_steps: 250
+  cooldown_start_step: 6000
+  lr_asvd: 3.5e-5
+  lr_dense: 3.5e-6
+  lr_dir_head: 1.2e-4
   min_lr_ratio: 0.05
   ema_decay: 0.9965
   mptrj_prob: 0.40

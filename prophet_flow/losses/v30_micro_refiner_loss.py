@@ -38,9 +38,9 @@ from prophet_flow.losses.v26_repulsive_physics_loss import (
     V26LogNormEquivariantREPALoss,
     V26RepulsiveFlowShortcutLoss,
 )
-from prophet_flow.losses.v27_hard_slowcook_loss import (
+from prophet_flow.losses.hard_regime_flow_loss import (
     _HARD_TAIL_Z_TUPLE,
-    V27DFTSafeThermoPhysicsLoss,
+    DFTSafeThermoPhysicsLoss,
     weighted_dual_slope_coord_loss,
 )
 from prophet_flow.manifold.crystal_quotient import (
@@ -1214,8 +1214,8 @@ class V30ForceStressDistillationLoss(nn.Module):
         )
 
 
-class V30VariationalThermoPhysicsLoss(V27DFTSafeThermoPhysicsLoss):
-    """V3.0 isolated subclass of `V27DFTSafeThermoPhysicsLoss` adding:
+class V30VariationalThermoPhysicsLoss(DFTSafeThermoPhysicsLoss):
+    """V3.0 isolated subclass of `DFTSafeThermoPhysicsLoss` adding:
       1. Exact O(3)-equivariant & 2x2x2 supercell-invariant Zero-CoM Focal Force-Work (`loss_force_zero_1st`),
          eliminating `1/N_b` dilution on high-force outlier atoms without altering cell-strain balance;
       2. Optional `unmask_dft_2nd_order=True` (with graph-specific `dz_f_vec` / `dz_s_vec`) inside the

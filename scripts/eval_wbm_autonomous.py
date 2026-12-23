@@ -61,7 +61,7 @@ from prophet_flow.eval.zero_teacher_firewall import (
     max_force_per_graph,
     stress_voigt_inf_gpa,
 )
-from prophet_flow.models.v50_autonomous_flagship import V50AutonomousCascadeModule
+from prophet_flow.models.autonomous_pes_cascade import V50AutonomousCascadeModule
 from prophet_flow.models.v51_energy_trunk_asvd import load_autonomous_cascade_any_version
 
 DEFAULT_WBM_INIT_EXTXYZ_ZIP = Path(
@@ -541,7 +541,10 @@ def run_posthoc_teacher_comparison(args: argparse.Namespace) -> None:
         for mm, ee in zip(cur_m, _eval_teach_chunk(cur_s)):
             raw_e_teach_map[mm] = ee
 
-    df_wbm_v131 = pd.read_csv(DEFAULT_WBM_SUMMARY_CSV)
+    wbm_summary_csv = Path(args.matbench_data_dir) / "wbm" / DEFAULT_WBM_SUMMARY_CSV.name
+    if not wbm_summary_csv.is_file():
+        wbm_summary_csv = DEFAULT_WBM_SUMMARY_CSV
+    df_wbm_v131 = pd.read_csv(wbm_summary_csv)
     df_ef_teach = compute_official_mp2020_e_form(
         raw_energies_eV=raw_e_teach_map,
         relaxed_structs=struct_map,

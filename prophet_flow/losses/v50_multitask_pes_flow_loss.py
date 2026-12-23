@@ -34,7 +34,7 @@ from prophet_flow.manifold.log_metric_strain import (
     right_log_metric_strain,
     symmetrize_3x3,
 )
-from prophet_flow.models.v50_autonomous_flagship import V50StatePurePES
+from prophet_flow.models.autonomous_pes_cascade import V50StatePurePES
 
 VASP_KBAR_TO_TENSILE_EVA3: float = -1.0 / 1602.1766208
 
@@ -48,7 +48,7 @@ def convert_vasp_kbar_stress_to_tensile_eva3(stress_kbar: torch.Tensor) -> torch
 def verify_safe_offline_pes_label_mask(
     batch_dict: Mapping[str, Any], num_graphs: int, device: torch.device
 ) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Enforces Red-Team Guards `G1` & `G2` (`Trap A1-A4`) on offline dataset records."""
+    """Enforces Leakage & Parity Guards `G1` & `G2` (`Trap A1-A4`) on offline dataset records."""
     is_true_dft = batch_dict.get("is_true_dft_frame", None)
     if isinstance(is_true_dft, torch.Tensor):
         dft_mask = is_true_dft.to(device=device, dtype=torch.bool)

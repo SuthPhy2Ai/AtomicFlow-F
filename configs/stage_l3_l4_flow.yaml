@@ -1,23 +1,19 @@
-# AtomicFlow V5.3c Isolated L3 -> L4 Cascade Config (on Locked L1c 10L Conservative Energy Trunk)
-# Derived strictly from configs/v53_l1c/v53_l1c_suite.yaml (100% identical data pools, losses,
-# boost_v53 flow ranks, and PhononDB-103 / Val2000 / WBM zero-leakage exclusions).
-# Key intentional V5.3c upgrades:
-#   1. Locked energy trunk: L1c_v53_continue_12k/l1_healed_10l_pes.pt (SHA lock 98aee694...; official PhononDB-103 kappa_SRME=0.087567)
-#   2. Warm-start flow bundle: model_vault/v5.3_top10_flagship_cycle01/autonomous_champion.pt
-#      (exact matching boost_v53 ranks, already K=3 Riemannian micro-trained, PES trunk 2.81x closer to L1c than V5.2: rel_L2=0.001197 vs 0.003359)
-#   3. Fresh L3/L4 data-order seeds (5503 / 5504) via 2-line patched copy scripts/73_train_v53c_cascade.py (Val seed=5000 unchanged)
-#   4. Gentler ~0.75x continue-LRs for L3 & L4 to refine from already-converged V5.3 flow basin without destabilizing K=3 equilibrium.
-experiment_name: v53c_l3_l4_cascade_on_locked_l1c
+# AtomicFlow-F Stage L3 -> L4 Cascade Config (on Permanently Frozen L1c 10L Conservative PES Trunk)
+# Derived from configs/stage_l1c_pes.yaml (identical data pools, losses, flow ranks, and exclusions):
+#   1. Locked energy trunk: L1c_pes_12k/l1_healed_10l_pes.pt (SHA lock 98aee694...; PhononDB-103 kappa_SRME=0.087567)
+#   2. Fresh L3/L4 data-order seeds (5503 / 5504) via scripts/train_cascade.py (Val seed=5000 unchanged)
+#   3. Conservative continuation learning rates for L3 (6k steps) and L4 (10k steps, K=3 Riemannian micro).
+experiment_name: atomicflow_f_stage_l3_l4_flow
 seed: 5500
 
 paths:
   prophet_checkpoint: ./checkpoints/prophet-oame-mbd.pt
-  base_trunk_checkpoint: ./model_vault/v2.7_cycle02/champion.pt
-  macro_lora_checkpoint: ./model_vault/v3.6_duallora_58m_cycle01/champion_macro_lora.pt
-  micro_v40_checkpoint: ./model_vault/v4.1_riemannian_p3_58m_cycle01/champion.pt
-  v52_l1_healed_pes_ckpt: ./data_store/runs_v53c_l1c/L1c_v53_continue_12k/l1_healed_10l_pes.pt
-  v52_autonomous_bundle: ./model_vault/v5.3_top10_flagship_cycle01/autonomous_champion.pt
-  phonondb103_exclude_json: ./model_vault/v5.2_anharmonic_flagship_cycle01/official_phonondb103_cps_summary.json
+  base_trunk_checkpoint: ./checkpoints/warmstart/base_trunk.pt
+  macro_lora_checkpoint: ./checkpoints/warmstart/macro_lora.pt
+  micro_v40_checkpoint: ./checkpoints/warmstart/micro_riemannian.pt
+  v52_l1_healed_pes_ckpt: ./data_store/runs_atomicflow_f/L1c_pes_12k/l1_healed_10l_pes.pt
+  v52_autonomous_bundle: ./checkpoints/warmstart/prior_autonomous_bundle.pt
+  phonondb103_exclude_json: data/phonons/2024-11-09-kappas-phononDB-PBE-noNAC.json.gz
   calib_dir: ./data_store/v50_autonomous_calib
   train_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_train_combined
   train_lmdb_dirs:
@@ -29,11 +25,11 @@ paths:
     - ./data_store/v27_multi_transmute/lmdb_train_multi_transmute
     - ./data_store/v40_p3_multi_transmute_extra40k/lmdb_train_multi_transmute
   val_lmdb_dir: ./data_store/tier2_hard_regime/lmdb_val_combined
-  output_dir: ./data_store/runs_v53c_l1c
+  output_dir: ./data_store/runs_atomicflow_f/L3_L4_flow
 
 model:
   use_kernel: true
-  # boost_v53: exact verified unique params = 62,248,732 < 62,296,064 (+47,332 margin, 312 shared trunk ptrs)
+  # Exact verified unique params = 62,248,732 < 62,296,064 (312 shared trunk pointers)
   flow_rank_config:
     tap_layers: [0, 2, 4, 6, 7, 8]
     hotspot_tap_indices: [1, 4]

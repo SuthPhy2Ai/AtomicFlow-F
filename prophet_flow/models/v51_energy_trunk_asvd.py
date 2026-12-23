@@ -1,4 +1,4 @@
-r"""AtomicFlow V5.1 Flagship (`V5.1-EnergyTrunkFirst-SeqASVD-FlowDualLoRA`, `< 62,296,064` Exact `1.0x` Ceiling).
+r"""AtomicFlow-F Unified Energy-First Cascade (`V5.1-EnergyTrunkFirst-SeqASVD-FlowDualLoRA`, `< 62,296,064` Unique Params).
 
 Energy-Trunk-First Architecture (`100%` Zero-Teacher Autonomous Relaxation + Energy/Force/Stress/Phonon Readout):
   1. **Unbroken `10`-Layer `V51StatePure10LPES` Shared Base (`layers.0 .. layers.9`, `~39.0M` Unique Params)**:
@@ -73,7 +73,7 @@ from prophet_flow.models.v40_riemannian_micro import (
     V40RiemannianMicroRefinerModel,
     build_v40_duallora_micro_model,
 )
-from prophet_flow.models.v50_autonomous_flagship import (
+from prophet_flow.models.autonomous_pes_cascade import (
     MicroPESFeedbackBridge,
     StatePureDirectForceStressHead,
     StatePureMCSDBlock,

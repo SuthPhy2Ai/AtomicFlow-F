@@ -37,11 +37,13 @@ from ase.io import read as ase_read
 from pymatgen.entries.compatibility import MaterialsProject2020Compatibility
 from pymatgen.io.ase import AseAtomsAdaptor
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
 from prophet_flow.data import (
     BatchedProphetEvaluator,
@@ -56,8 +58,8 @@ from prophet_flow.eval import (
 from prophet_flow.models import DEFAULT_PROPHET_CKPT, ProphetFlowModel
 from prophet_flow.models.v30_micro_refiner import V30MicroRefinerModel
 
-MATBENCH_DATA_DIR = Path(__file__).resolve().parents[1] / "data"
-DEFAULT_FALLBACK_MACRO_CKPT = Path("model_vault/v2.7_cycle01/champion.pt")
+MATBENCH_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DEFAULT_FALLBACK_MACRO_CKPT = Path("checkpoints/base_trunk_6l.pt")
 OFFICIAL_TRACK_NAME = "Open / OSCD (AtomicFlow V3.0 Pure-Student Cascade + Prophet-OAME-MBD Readout)"
 MIN_FULL_WBM_VALID_PREDS = 256960
 
@@ -255,7 +257,7 @@ class V30CascadePureStudentRelaxer:
         dev_obj = torch.device(device)
         use_kernel = dev_obj.type == "cuda"
 
-        mic_payload = torch.load(micro_ckpt_path, map_location="cpu")
+        mic_payload = torch.load(micro_ckpt_path, map_location="cpu", weights_only=False)
         mic_cfg = mic_payload.get("config", {}) if isinstance(mic_payload, dict) else {}
         eff_macro_ckpt, eff_macro_steps, eff_micro_steps = resolve_v30_cascade_metadata(
             mic_cfg=mic_cfg,
@@ -267,7 +269,7 @@ class V30CascadePureStudentRelaxer:
         if not eff_macro_ckpt.is_file():
             raise FileNotFoundError(f"Macro-Jump checkpoint not found: {eff_macro_ckpt}")
 
-        mac_payload = torch.load(eff_macro_ckpt, map_location="cpu")
+        mac_payload = torch.load(eff_macro_ckpt, map_location="cpu", weights_only=False)
         mac_cfg = mac_payload.get("config", mac_payload.get("model_config", {})) if isinstance(mac_payload, dict) else {}
         mac_sd = (
             (mac_payload.get("ema_state_dict") if use_ema else None)
@@ -559,7 +561,7 @@ def run_v30_shard(args: argparse.Namespace) -> None:
             f"PURE-STUDENT RULE VIOLATION: teacher_fire_steps must be strictly 0, got {args.teacher_fire_steps}!"
         )
 
-    eval05 = importlib.import_module("05_eval_wbm_matbench")
+    eval05 = importlib.import_module("wbm_eval_helpers")
     out_dir: Path = args.output_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     shard_jsonl = out_dir / f"wbm_shard_{args.shard_id:03d}_of_{args.num_shards:03d}.jsonl"
@@ -742,7 +744,7 @@ def merge_v30_shards_and_score(args: argparse.Namespace) -> Dict[str, Any]:
     if int(args.teacher_fire_steps) != 0:
         raise ValueError("PURE-STUDENT VIOLATION: teacher_fire_steps must be strictly 0!")
 
-    eval05 = importlib.import_module("05_eval_wbm_matbench")
+    eval05 = importlib.import_module("wbm_eval_helpers")
     out_dir: Path = args.output_dir
     expected_shards = int(getattr(args, "num_shards", 0) or 0)
     if expected_shards > 0:
@@ -865,7 +867,7 @@ def merge_v30_shards_and_score(args: argparse.Namespace) -> Dict[str, Any]:
 
     mic_cfg: Dict[str, Any] = {}
     if args.micro_checkpoint is not None and Path(args.micro_checkpoint).is_file():
-        mic_payload = torch.load(args.micro_checkpoint, map_location="cpu")
+        mic_payload = torch.load(args.micro_checkpoint, map_location="cpu", weights_only=False)
         if isinstance(mic_payload, dict):
             mic_cfg = mic_payload.get("config", {})
     elif len(df) > 0:

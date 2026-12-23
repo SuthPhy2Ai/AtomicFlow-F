@@ -47,11 +47,13 @@ try:
 except RuntimeError:
     pass
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
 from prophet_flow.data import (
     CompositionClusteredBatchSampler,
@@ -535,7 +537,7 @@ def evaluate_macro_k2_validation(
     """Evaluates `K=1` and `K=2` Macro coordinate/strain accuracy on locked `val_loader` with `parametrize.cached()`."""
     if val_loader is None:
         return {}
-    t27 = importlib.import_module("27_train_v33_macro")
+    t27 = importlib.import_module("macro_symbreak_helpers")
     was_training = eval_model.training
     eval_model.eval()
     try:
@@ -557,7 +559,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--config",
         type=str,
-        default="configs/train_v36_macro_lora_6l.yaml",
+        default="configs/stage_l3_l4_flow.yaml",
     )
     p.add_argument("--resume", type=str, default=None)
     p.add_argument("--max-steps", "--max_steps", dest="max_steps", type=int, default=None)
@@ -696,7 +698,7 @@ def main() -> None:
     reflow_fraction = float(l_cfg.get("reflow_fraction", 0.50))
     reflow_relaxer = None
     if reflow_fraction > 0.0 and reflow_micro_ckpt and Path(reflow_micro_ckpt).is_file():
-        mod22 = importlib.import_module("22_eval_v30_wbm_pure_student")
+        mod22 = importlib.import_module("cascade_eval_helpers")
         reflow_relaxer = mod22.V30CascadePureStudentRelaxer.from_checkpoints(
             macro_ckpt_path=base_trunk_ckpt,
             micro_ckpt_path=reflow_micro_ckpt,

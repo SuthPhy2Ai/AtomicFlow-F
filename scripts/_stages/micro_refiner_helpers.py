@@ -2,7 +2,7 @@
 """Isolated V3.0 Coarse-to-Fine Pure-Student Micro-Refiner 2-GPU DDP Training CLI.
 
 Trains `V30MicroRefinerModel` (`K_micro = 2`) on top of frozen `Macro-Jump` (`K_macro = 2`,
-e.g. `v2.7_cycle01/champion.pt`), with:
+e.g. `checkpoints/base_trunk_6l.pt`), with:
   - 100% Pure-Student Cascade (`0` teacher FIRE relaxation steps at training or validation);
   - 70% on-policy frozen `Macro-Jump` (`K=2`) residual states + 15% exact fixed-point + 15% near-basin micro-jitter;
   - 100%-batch 2-step micro-rollout closure (`lam=0.5 -> lam=1.0`), ultra-tight Huber (`0.008 A / 0.003`),
@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -179,7 +179,7 @@ def build_frozen_macro_model(
     device: torch.device,
 ) -> ProphetFlowModel:
     """Loads frozen Macro-Jump (`ProphetFlowModel`) on either GPU (`use_kernel=True`) or CPU (`e3nn`)."""
-    payload = torch.load(macro_ckpt_path, map_location="cpu")
+    payload = torch.load(macro_ckpt_path, map_location="cpu", weights_only=False)
     cfg = payload.get("config", payload.get("model_config", {})) if isinstance(payload, dict) else {}
     sd = (
         payload.get("ema_state_dict") or payload.get("model_state_dict") or payload
@@ -541,7 +541,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--config",
         type=str,
-        default="configs/train_v30_micro_refiner.yaml",
+        default="configs/stage_l3_l4_flow.yaml",
     )
     p.add_argument("--macro-checkpoint", "--macro_checkpoint", dest="macro_checkpoint", type=str, default=None)
     p.add_argument("--train-lmdb", "--train_lmdb", dest="train_lmdb", type=str, default=None)

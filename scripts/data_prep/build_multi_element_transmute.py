@@ -22,7 +22,7 @@ LMDB records (`climb_mode = 5`, `source_dataset = "multi_transmute_v27"`) inside
 4. Ironclad 3-Layer Zero-WBM-Leakage & Zero-Val-Leakage Firewall:
    - Gate 1 (Pre-FIRE): Independent `pymatgen.core.Composition.reduced_formula` + `compute_reduced_formula`
      + `compute_composition_id` rejecting 100% of WBM's 256,963 rows (168,150 unique reduced formulas),
-     100% of all validation splits across `data_store/`, and `BANNED_REDTEAM_IDS`.
+     100% of all validation splits across `data_store/`, and `KNOWN_BENCHMARK_AUDIT_IDS`.
    - Gate 2 (Pre-FIRE): `WBMLeakageFirewall.pass_gate1_alexandria` + `filter_structure(..., source="transmute")`
      on the exact initial substituted structure `(z_new, frac_0, cell_0)`.
    - Gate 3 (Post-FIRE): `WBMLeakageFirewall.pass_gate1_alexandria` + `filter_structure(..., source="transmute")`
@@ -99,7 +99,7 @@ DEFAULT_TIER1_TRAIN_LMDB = DEFAULT_DATA_STORE / "tier1_100k" / "lmdb_train"
 DEFAULT_OUTPUT_DIR = DEFAULT_DATA_STORE / "v27_multi_transmute"
 DEFAULT_PROPHET_CKPT = ROOT / "checkpoints" / "prophet-oame-mbd.pt"
 
-BANNED_REDTEAM_IDS: Set[str] = {
+KNOWN_BENCHMARK_AUDIT_IDS: Set[str] = {
     "mp-2235359",
     "mp15w-20459",
     "row-12739",
@@ -183,7 +183,7 @@ _SUPERLATTICE_QVECS = np.array(
 
 def log(msg: str) -> None:
     ts = time.strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[{ts} | 20_multi_transmute] {msg}", flush=True)
+    print(f"[{ts} | multi_transmute] {msg}", flush=True)
 
 
 def canonical_pmg_reduced_formula(z_arr: Sequence[int]) -> str:
@@ -395,7 +395,7 @@ class MultiTransmuteLeakageGuard:
         if not s:
             return False
         base = s.split("_")[0]
-        return (s in BANNED_REDTEAM_IDS) or (base in BANNED_REDTEAM_IDS)
+        return (s in KNOWN_BENCHMARK_AUDIT_IDS) or (base in KNOWN_BENCHMARK_AUDIT_IDS)
 
     def check_formula_and_split(self, z_arr: np.ndarray) -> Tuple[bool, str, str, int]:
         z_i16 = np.asarray(z_arr, dtype=np.int16)

@@ -71,15 +71,15 @@ Evaluated directly with the official upstream `matbench-discovery` v1.4.0 shared
 Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / AtomicFlow-F** is trained via a **four-stage progressive parent-model distillation pipeline** (*Energy-First* hierarchy; zero runtime teacher weights or calls):
 
 1. **Stage 1 (`L0 + L1`, 34,000 steps: `10k + 12k + 12k`) — Reduced-Rank `0e` SVD & Supercell 5-Point Anharmonic Curvature Distillation**:
-   - Initializes a continuous 10-layer $\mathrm{O}(3)$-equivariant backbone from `Prophet-OAME-MBD` via layer-ordered reduced-rank SVD (`r = 176 / 128`) across **58 pure-`0e` scalar matrices** while keeping all **90 $\mathrm{O}(3)$-equivariant operators uncompressed**.
-   - Co-samples 40% near-equilibrium `MPtrj` DFT frames (`Pass A`: FP64 scalar energy, zero-bias & `2.4 meV/atom` off-equilibrium underestimation guard) with `(2, 2, 2)` / `(2, 2, 1)` supercell antipodal 5-point `(0, ±δ, ±2δ)` Richardson quintets (`Pass B`: eliminating primitive $Fm\bar{3}m$ inversion aliasing to supervise $\mathrm{FC2 + FC3 + FC4}$ and elastic stiffness $C_{ijkl}$), combined via **FP64 PCGrad** orthogonal gradient projection (`phonon F cosine = 0.9859`, `E MAE = 1.17 meV/atom` vs. parent).
+   - Initializes a continuous 10-layer O(3)-equivariant backbone from `Prophet-OAME-MBD` via layer-ordered reduced-rank SVD (`r = 176 / 128`) across **58 pure-`0e` scalar matrices** while keeping all **90 O(3)-equivariant operators uncompressed**.
+   - Co-samples 40% near-equilibrium `MPtrj` DFT frames (`Pass A`: FP64 scalar energy, zero-bias & `2.4 meV/atom` off-equilibrium underestimation guard) with `(2, 2, 2)` / `(2, 2, 1)` supercell antipodal 5-point `(0, ±δ, ±2δ)` Richardson quintets (`Pass B`: eliminating primitive $`Fm\bar{3}m`$ inversion aliasing to supervise `FC2 + FC3 + FC4` and elastic stiffness $`C_{ijkl}`$), combined via **FP64 PCGrad** orthogonal gradient projection (`phonon F cosine = 0.9859`, `E MAE = 1.17 meV/atom` vs. parent).
 2. **Stage 2 (`L2`, 0 steps — Permanent Bit-Exact Freeze)**:
-   - Permanently freezes the calibrated conservative energy functional $E_{\phi^*}$ (`SHA-256 = 98aee694...885c`, fixed-geometry validation `E MAE = 1.15 meV/atom`) and exposes **6 shared layers (`[0, 2, 4, 6, 7, 8]`, `312` directly shared tensors)** so subsequent flow training cannot perturb energy or anharmonic phonon fidelity.
+   - Permanently freezes the calibrated conservative energy functional $`E_{\phi^*}`$ (`SHA-256 = 98aee694...885c`, fixed-geometry validation `E MAE = 1.15 meV/atom`) and exposes **6 shared layers (`[0, 2, 4, 6, 7, 8]`, `312` directly shared tensors)** so subsequent flow training cannot perturb energy or anharmonic phonon fidelity.
 3. **Stage 3 (`L3`, 6,000 steps) — Coarse Macro Quotient-Manifold Flow (`K = 2`)**:
-   - Trains Schur-equivariant multiplicity-space LoRA adapters atop frozen $\phi^*$ for nonlinear global basin entry on $\mathcal{M}_N = (\mathbb{T}^{3N}/\mathbb{T}^3)\times\mathrm{Sym}^+(3)$, combining dual-basin geodesic splicing, intermediate representation alignment (`REPA` `2→4, 4→8`), velocity/thermodynamic distillation, semigroup shortcut $\alpha_{1\oplus 2}$, and short-bond Pauli/EOS barriers (`N = 2,560` validation `RMSD: 64.4 → 56.2 mÅ`).
+   - Trains Schur-equivariant multiplicity-space LoRA adapters atop frozen $`\phi^*`$ for nonlinear global basin entry on $`\mathcal{M}_N = (\mathbb{T}^{3N}/\mathbb{T}^3)\times\mathrm{Sym}^+(3)`$, combining dual-basin geodesic splicing, intermediate representation alignment (`REPA` `2→4, 4→8`), velocity/thermodynamic distillation, semigroup shortcut $`\alpha_{1\oplus 2}`$, and short-bond Pauli/EOS barriers (`N = 2,560` validation `RMSD: 64.4 → 56.2 mÅ`).
 4. **Stage 4 (`L4`, 10,000 steps) — Anisotropic SPD Riemannian Micro-Refinement (`K = 3`)**:
-   - Trains 3-pass Riemannian micro-evolution (`α_k ∈ {1/3, 1/2, 1}`) inside the $16\,\mathrm{m\AA}$ $\mathrm{O}(3)$ DFT reconciliation tube using pre-distilled differentiation-free $\hat{\mathbf{F}}_k, \hat{\boldsymbol{\sigma}}_k$, $\mathrm{Sym}^+(3)$ node inverse stiffness $\mathbf{M}_i^{-1}$, $\mathrm{Sym}^+(6)$ Kelvin/Mandel crystal compliance $\mathbf{S}_6$, and neural Barzilai–Borwein secant memory $\mathcal{H}_{k-1}$ (`N = 4,066` validation `RMSD = 53.2 mÅ`, `6/6` candidates improved).
-   - Exports a single self-contained unified checkpoint (`0` teacher calls) supporting three evaluation modes: energy-only **`AtomicFlow`** (`0-FIRE`, $E_{\phi^*}$ only), primary **`AtomicFlow-F`** (`0-FIRE` direct WBM relaxation + analytical supercell $-\nabla E_{\phi^*}$), and exploratory **`AtomicFlow-F (Self-FIRE)`** (post-flow internal $-\nabla E_{\phi^*}$ FIRE refinement).
+   - Trains 3-pass Riemannian micro-evolution (`α_k ∈ {1/3, 1/2, 1}`) inside the 16 mÅ O(3) DFT reconciliation tube using pre-distilled differentiation-free $`\hat{\mathbf{F}}_k, \hat{\boldsymbol{\sigma}}_k`$, $`\mathrm{Sym}^+(3)`$ node inverse stiffness $`\mathbf{M}_i^{-1}`$, $`\mathrm{Sym}^+(6)`$ Kelvin/Mandel crystal compliance $`\mathbf{S}_6`$, and neural Barzilai–Borwein secant memory $`\mathcal{H}_{k-1}`$ (`N = 4,066` validation `RMSD = 53.2 mÅ`, `6/6` candidates improved).
+   - Exports a single self-contained unified checkpoint (`0` teacher calls) supporting three evaluation modes: energy-only **`AtomicFlow`** (`0-FIRE`, $`E_{\phi^*}`$ only), primary **`AtomicFlow-F`** (`0-FIRE` direct WBM relaxation + analytical supercell $`-\nabla E_{\phi^*}`$), and exploratory **`AtomicFlow-F (Self-FIRE)`** (post-flow internal $`-\nabla E_{\phi^*}`$ FIRE refinement).
 
 | Property | Specification |
 | :--- | :--- |
@@ -100,8 +100,8 @@ Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / Atomic
 ![Parent-Model Off-Equilibrium Trajectory Construction and Geodesic Dual-Basin DFT Tail Splicing](assets/Fig_Trajectory_DualBasin_Construction.png)
 
 **Upstream Teacher Lineage & Off-Equilibrium Trajectory Construction**: The shared 10-layer trunk initializes from the public [Prophet-OAME-MBD](https://github.com/kairos-materials/prophet) backbone (pretrained on `MPtrj`, `OMat24`, `sAlex`, and WBM-filtered `ELEMENTA`). To teach global off-equilibrium vector fields without surrogate equilibrium drift:
-1. **Off-Equilibrium Perturbation & Quotient Unwrapping (Panel a)**: Clean non-WBM training seeds undergo inverse climbing, `300–1000 K` thermal rattling (`60.8k` active `omat24_train_spliced` trajectories: `34.4k` OMat24 rattled + `26.3k` sAlex-val rattled), and `k = 1..5` cross-prototype elemental substitutions (`65.2k` trajectories), relaxed offline under parent $-\nabla E_{\mathrm{ref}}$ and unwrapped continuously onto the quotient manifold $\mathcal{M}_N$.
-2. **Geodesic Dual-Basin DFT Tail Splicing (Panel b)**: Because surrogate potentials exhibit a systematic equilibrium offset relative to PBE-DFT (`+13.2 meV/atom` median relaxation excess, `0.70 GPa` residual stress), we pair the teacher stream ($\mathcal{I}_{\mathrm{teach}} \to G_{\mathrm{ref}}^*$, `136k`) with a geodesically tail-spliced DFT stream ($\mathcal{I}_{\mathrm{DFT}}$, `72.8k`) that replaces terminal frames ($\tau = 1$) on $\mathcal{M}_N$ with polar-aligned DFT minima $(\mathbf{X}_{\mathrm{DFT}}^*, \mathbf{L}_0\mathbf{U}_{\mathrm{DFT}}^*)$ inside an $\mathrm{O}(3)$-equivariant $16\,\mathrm{m\AA}$ reconciliation tube, reinforced by `864k` static/MPtrj DFT anchors (Panels c, d: `5.6 mÅ` matched DFT RMSD and `-0.07 meV/atom` MACE basin shift vs. `11.0 mÅ` and `-4.24 meV/atom` for 500-step MACE FIRE across `N = 2,048` WBM crystals).
+1. **Off-Equilibrium Perturbation & Quotient Unwrapping (Panel a)**: Clean non-WBM training seeds undergo inverse climbing, `300–1000 K` thermal rattling (`60.8k` active `omat24_train_spliced` trajectories: `34.4k` OMat24 rattled + `26.3k` sAlex-val rattled), and `k = 1..5` cross-prototype elemental substitutions (`65.2k` trajectories), relaxed offline under parent $`-\nabla E_{\mathrm{ref}}`$ and unwrapped continuously onto the quotient manifold $`\mathcal{M}_N`$.
+2. **Geodesic Dual-Basin DFT Tail Splicing (Panel b)**: Because surrogate potentials exhibit a systematic equilibrium offset relative to PBE-DFT (`+13.2 meV/atom` median relaxation excess, `0.70 GPa` residual stress), we pair the teacher stream ($`\mathcal{I}_{\mathrm{teach}} \to G_{\mathrm{ref}}^*`$, `136k`) with a geodesically tail-spliced DFT stream ($`\mathcal{I}_{\mathrm{DFT}}`$, `72.8k`) that replaces terminal frames ($`\tau = 1`$) on $`\mathcal{M}_N`$ with polar-aligned DFT minima $`(\mathbf{X}_{\mathrm{DFT}}^*, \mathbf{L}_0\mathbf{U}_{\mathrm{DFT}}^*)`$ inside an O(3)-equivariant 16 mÅ reconciliation tube, reinforced by `864k` static/MPtrj DFT anchors (Panels c, d: `5.6 mÅ` matched DFT RMSD and `-0.07 meV/atom` MACE basin shift vs. `11.0 mÅ` and `-4.24 meV/atom` for 500-step MACE FIRE across `N = 2,048` WBM crystals).
 
 **Student Training Corpus**: Across all **8 curated disk training pools** (`1,072,352` active records after runtime leakage filtering), folding every multi-view perturbation, trajectory snapshot, and multi-element transmutation back to its unique DFT parent ID yields **725,317 unique public DFT parent crystals** (**126,508** Materials Project + **598,809** Alexandria/sAlex):
 
@@ -113,8 +113,8 @@ Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / Atomic
 | **Deduplicated 8-Pool Union** | **8 Pools** | **1,072,352** | **725,317** | **0 WBM hits on all 771,907 non-MPtrj/synthetic records; 115 runtime exclusions** |
 
 **Synthetic Element-Transmuted Trajectories (`65,212` Active)**: Included within the offline trajectory pools are **65,212** synthetic element-transmuted trajectories (`k = 1..5` counts `3,875 / 17,360 / 22,810 / 14,764 / 6,403`), seeded strictly from clean non-WBM **train-only** equilibrium crystals (**50,485** from Alexandria `agm*` and **14,727** from Materials Project `mp-*`, `57,233` unique seeds) via first-principles periodic-table chemical similarity groups (zero WBM formulas or structures used) across two generators:
-- **`k = 1` (`3,875` trajectories in `tier2_train_combined`)**: [`06_generate_hard_regime_trajectories.py`](scripts/data_prep/06_generate_hard_regime_trajectories.py) (`climb_mode = 5`), seeded from `tier1_100k/anchors` (train split) via full/half-site single-species substitution with hard-regime strain/shock (`±8–22%` / `0.38–0.88 Å`), offline `BatchedProphetFIRE`, pre-FIRE `HardRegimeSplitGuard`, and post-FIRE `WBMLeakageFirewall`.
-- **`k = 2..5` (`20,322` in `v27_multi_transmute` + `41,015` in `v40_p3_multi_transmute` = `61,337`)**: [`20_build_multi_element_transmute.py`](scripts/data_prep/20_build_multi_element_transmute.py), seeded from `full_mpa_static_train` + `tier1_100k/lmdb_train` via multi-element substitution & superlattice site-splitting with mild shear/jitter (`0.02–0.08` / `0.06–0.22 Å`), offline `BatchedProphetFIRE`, and 3-stage generation-time `WBMLeakageFirewall`.
+- **`k = 1` (`3,875` trajectories in `tier2_train_combined`)**: [`generate_hard_regime_trajectories.py`](scripts/data_prep/generate_hard_regime_trajectories.py) (`climb_mode = 5`), seeded from `tier1_100k/anchors` (train split) via full/half-site single-species substitution with hard-regime strain/shock (`±8–22%` / `0.38–0.88 Å`), offline `BatchedProphetFIRE`, pre-FIRE `HardRegimeSplitGuard`, and post-FIRE `WBMLeakageFirewall`.
+- **`k = 2..5` (`20,322` in `v27_multi_transmute` + `41,015` in `v40_p3_multi_transmute` = `61,337`)**: [`build_multi_element_transmute.py`](scripts/data_prep/build_multi_element_transmute.py), seeded from `full_mpa_static_train` + `tier1_100k/lmdb_train` via multi-element substitution & superlattice site-splitting with mild shear/jitter (`0.02–0.08` / `0.06–0.22 Å`), offline `BatchedProphetFIRE`, and 3-stage generation-time `WBMLeakageFirewall`.
 - Post-hoc independent verification across all **65,212** trajectories confirms **0 WBM formula or prototype hits** on both initial and relaxed structures.
 
 **Published Overlap Filter & Complete Training Structure Lists**:
@@ -180,7 +180,7 @@ python scripts/run_single_crystal_demo.py \
 
 ```python
 from ase.build import bulk
-from prophet_flow import AtomicFlowCalculator, AtomicFlowRelaxer
+from atomicflow import AtomicFlowCalculator, AtomicFlowRelaxer  # alias for prophet_flow
 
 # (A) WBM submission protocol: 5 force-free flow updates + 1 terminal single-point readout, then stop (0 FIRE)
 atoms = bulk("Si", "diamond", a=5.55)
@@ -230,7 +230,7 @@ For official `matbench-discovery` PhononDB-103 force-set generation (`0.03 Å` d
 
 ## Reproducing Training (End-to-End Pipeline)
 
-All training modules (`prophet_flow/losses/`, `prophet_flow/data/`), YAML configs (`configs/v53_*.yaml`), calibration scripts, DDP trainers, and unit tests are included for full reproduction of the progressive decoupled cascade (**L0 → L1a → L1b → L1c → L2 → L3 → L4**):
+All training modules (`prophet_flow/losses/`, `prophet_flow/data/`), YAML configs (`configs/stage_*.yaml`), calibration scripts, DDP trainers, and unit tests are included for full reproduction of the progressive decoupled cascade (**L0 → L1a → L1b → L1c → L2 → L3 → L4**):
 
 ```bash
 # Install additional training & test dependencies
@@ -246,7 +246,7 @@ SMOKE=1 NGPU=2 bash scripts/train_atomicflow_f.sh
 NGPU=2 bash scripts/train_atomicflow_f.sh
 ```
 
-See [`docs/TRAINING.md`](docs/TRAINING.md) for stage-by-stage objectives, hyperparameter configs (`configs/v53_l1a_suite.yaml`, `v53_l1b_suite.yaml`, `v53_l1c_suite.yaml`, `v53c_l3_l4_suite.yaml`), VRAM/compute budgets, and single-stage launch options.
+See [`docs/TRAINING.md`](docs/TRAINING.md) for stage-by-stage objectives, hyperparameter configs (`configs/stage_l1a_pes.yaml`, `stage_l1b_pes.yaml`, `stage_l1c_pes.yaml`, `stage_l3_l4_flow.yaml`), VRAM/compute budgets, and single-stage launch options.
 
 ---
 
@@ -271,26 +271,29 @@ Details and reproduction scripts are isolated under [`scripts/optional_discussio
 ```text
 AtomicFlow-F/
 ├── assets/                        # High-resolution 4-stage distillation & dual-basin trajectory figures
-├── configs/                       # Complete L1a / L1b / L1c / L3 / L4 training YAML configs
+├── atomicflow/                    # Top-level alias package (`from atomicflow import AtomicFlowCalculator, AtomicFlowRelaxer`)
+├── configs/                       # Stage L1a / L1b / L1c / L3-L4 training YAML configs (`stage_*.yaml`)
 ├── docs/
 │   ├── DATASETS.md                # Full 8-pool dataset provenance, schema & triple zero-leakage audit
 │   └── TRAINING.md                # End-to-end L0 -> L4 training reproduction guide
-├── prophet_flow/                  # Models, losses, data/firewall, manifold, AtomicFlowCalculator, AtomicFlowRelaxer
+├── prophet_flow/                  # Core models, losses, data/firewall, manifold, AtomicFlowCalculator, AtomicFlowRelaxer
 │   └── _vendor/prophet/           # Minimal MIT-licensed equivariant primitives (packaged in wheel)
 ├── scripts/
 │   ├── data_prep/                 # Pool builders, k=1..5 transmutation generators, manifest exporter & WBM overlap auditor
+│   ├── _stages/                   # Internal stage helper modules imported by `train_cascade.py`
 │   ├── infer_crystals.py          # General-purpose single/batch CIF/VASP/extxyz inference CLI
 │   ├── run_single_crystal_demo.py # Zero-input rattled-Si quick demo
 │   ├── eval_wbm_autonomous.py     # Full 256,963 WBM pure 0-FIRE inference
+│   ├── eval_phonondb103_autonomous.py
 │   ├── score_official_mbd.py      # Official matbench-discovery >= 1.4.0 scorer
 │   ├── atomicflow_phonon_adapter.py
 │   ├── train_atomicflow_f.sh      # End-to-end L0 -> L4 training launcher (with SMOKE=1)
-│   ├── 62_prepare_v50_mptrj_calibration.py
-│   ├── 68_v51_layerwise_calib_and_probe.py
-│   ├── 73_train_v53c_cascade.py   # Unified DDP L1/L3/L4 trainer (+ helper modules)
+│   ├── prepare_mptrj_calibration.py
+│   ├── calibrate_asvd_trunk.py
+│   ├── train_cascade.py           # Unified DDP L1/L3/L4 trainer
 │   └── optional_discussion/       # Non-primary Flow warm-start + self-PES FIRE discussion
 ├── tests/                         # Offline physics, 5-pt anharmonic loss, ASVD & integrity tests
-└── results/                       # Audited official JSON summaries
+└── results/                       # Audited official JSON summaries & Release SHA-256 manifest
 ```
 
 ---

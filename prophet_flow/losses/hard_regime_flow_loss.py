@@ -1,14 +1,13 @@
-"""Isolated V2.7 Constant Hard-Regime Slow-Cook & DFT-Safe Thermo Guardrail Losses.
+"""Constant Hard-Regime Flow, Shortcut & DFT-Safe Thermodynamic Guardrail Losses.
 
-Strictly isolated from `v26_repulsive_physics_loss.py` and V2.3/V2.4/V2.5 baseline files:
-  1. Constant Hard-Regime Flow & Shortcut Loss (`V27HardSlowCookFlowLoss`):
+  1. Constant Hard-Regime Flow & Shortcut Loss (`HardRegimeFlowLoss`):
      - Dual-Slope Smooth-Core + Quadratic-Tail coordinate loss (`huber_delta_x = 0.030`, `gamma_tail_x = 2.5`)
      - Constant `lambda_coord = 1.0`, `lambda_lattice = 8.0`, `huber_delta_l = 0.012`, `lattice_mse_scale = 9.0`
      - Constant 6:1 Asymmetric Short-Bond Pauli Repulsive Wall (`asym_bond_weight = 0.35`, `asym_comp_ratio = 6.0`)
        + 4:1 Compressive Birch-Murnaghan Volume EOS penalty (`asym_eos_weight = 1.50`, `asym_eos_comp_ratio = 4.0`)
      - From `step >= 1,500` (`stage >= 2`), constant `rollout_2step_weight = 0.85`, `rollout_batch_ratio = 0.50`,
        `reentrant_rollout_prob = 0.50`, `shortcut_weight = 0.50`, `idemp_weight = 0.50`.
-  2. DFT-Safe Thermo Guardrail (`V27DFTSafeThermoPhysicsLoss` & `V27HardSlowCookAuxCriterion`):
+  2. DFT-Safe Thermo Guardrail (`DFTSafeThermoPhysicsLoss` & `HardRegimeAuxCriterion`):
      - 2nd-Order Hessian strictly masks out DFT/static endpoints:
        `gate_mask = (fmax_graph < gate_fmax) & (smax_gpa_graph < gate_smax_gpa) & (~is_dft_spliced) & (~is_static_inverse)`
      - 1st-Order Dual-Deadzone:
@@ -71,7 +70,7 @@ def weighted_dual_slope_coord_loss(
 
 
 @dataclass
-class V27CurriculumWeights:
+class HardRegimeCurriculumWeights:
     stage: int
     repa: float
     basin: float
@@ -81,8 +80,8 @@ class V27CurriculumWeights:
     repa_layer_pair: Tuple[int, int]
 
 
-class V27HardSlowCookFlowLoss(V26RepulsiveFlowShortcutLoss):
-    """V2.7 Constant Hard-Regime Flow & Shortcut Loss with 2-Step Pauli Rollout Closure & 3d/5f Hard-Tail Weighting."""
+class HardRegimeFlowLoss(V26RepulsiveFlowShortcutLoss):
+    """Constant Hard-Regime Flow & Shortcut Loss with 2-Step Pauli Rollout Closure & 3d/5f Hard-Tail Weighting."""
 
     def __init__(
         self,
@@ -485,8 +484,8 @@ class V27HardSlowCookFlowLoss(V26RepulsiveFlowShortcutLoss):
         }
 
 
-class V27DFTSafeThermoPhysicsLoss(ThermoPhysicsLoss):
-    """V2.7 DFT-Safe Thermodynamic Guardrail with Dual-Deadzone, 2nd-Order DFT Masking & Force/Stress Clipping."""
+class DFTSafeThermoPhysicsLoss(ThermoPhysicsLoss):
+    """DFT-Safe Thermodynamic Guardrail with Dual-Deadzone, 2nd-Order DFT Masking & Force/Stress Clipping."""
 
     def __init__(
         self,
@@ -721,8 +720,8 @@ class V27DFTSafeThermoPhysicsLoss(ThermoPhysicsLoss):
         return loss_1st, loss_2nd
 
 
-class V27HardSlowCookAuxCriterion(ProphetFlowAuxCriterion):
-    """V2.7 Constant-Weight Auxiliary & DFT-Safe Thermodynamic Criterion with 2-Step Terminal Rollout Thermo."""
+class HardRegimeAuxCriterion(ProphetFlowAuxCriterion):
+    """Constant-Weight Auxiliary & DFT-Safe Thermodynamic Criterion with 2-Step Terminal Rollout Thermo."""
 
     def __init__(
         self,
@@ -773,7 +772,7 @@ class V27HardSlowCookAuxCriterion(ProphetFlowAuxCriterion):
                 late_pair=repa_late_pair,
             )
         if (self.enable_thermo_1st or self.enable_thermo_2nd) and self._teacher_box is not None:
-            self.thermo_loss_fn = V27DFTSafeThermoPhysicsLoss(
+            self.thermo_loss_fn = DFTSafeThermoPhysicsLoss(
                 teacher_box=self._teacher_box,
                 deadzone_f=deadzone_f,
                 deadzone_s_gpa=deadzone_s_gpa,
@@ -786,7 +785,7 @@ class V27HardSlowCookAuxCriterion(ProphetFlowAuxCriterion):
 
     def get_curriculum_weights(
         self, step: int, stage_override: Optional[int] = None
-    ) -> V27CurriculumWeights:
+    ) -> HardRegimeCurriculumWeights:
         if stage_override is not None:
             stage = int(stage_override)
         elif step < self.stage1_steps:
@@ -797,7 +796,7 @@ class V27HardSlowCookAuxCriterion(ProphetFlowAuxCriterion):
             stage = 3
 
         is_post_warmup = (stage >= 2)
-        return V27CurriculumWeights(
+        return HardRegimeCurriculumWeights(
             stage=stage,
             repa=self.w_repa if self.enable_repa else 0.0,
             basin=self.w_basin if self.enable_basin else 0.0,

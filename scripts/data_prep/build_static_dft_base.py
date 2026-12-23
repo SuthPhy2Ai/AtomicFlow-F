@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build Clean `MP15w + sAlex` Static DFT Equilibrium LMDB Base (`v2.2.1-redteam-zero-leakage`).
+"""Build Clean `MP15w + sAlex` Static DFT Equilibrium LMDB Base (`v2.2.1-zero-leakage`).
 
-Strict Three-Gate Red-Team Decontamination Architecture (Pure CPU, Zero-Torch, CoW Parallel):
+Strict Three-Gate Zero-Leakage Decontamination Architecture (Pure CPU, Zero-Torch, CoW Parallel):
 1. Gate 1 (100% Mandatory Hard Exclusion on ALL non-MP / `Alex-MP-20` entries):
    - Every non-MP (`salex_full`) structure whose canonical `reduced_formula` appears in WBM's
      168,150+ unique reduced formulas is UNCONDITIONALLY REJECTED (`0` WBM formulas allowed in
@@ -710,7 +710,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
 
     elapsed = round(time.perf_counter() - t0, 2)
     summary = {
-        "version": "v2.2.1-redteam-zero-leakage",
+        "version": "v2.2.1-zero-leakage",
         "output_root": str(out_root),
         "gate1_salex_hard_formula_exclusion": True,
         "gate2_prim_std_cell_cheshire_aflow_initial_and_final": True,

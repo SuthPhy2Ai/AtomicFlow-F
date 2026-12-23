@@ -1,6 +1,6 @@
 """Three-Gate Zero-WBM-Leakage Firewall, Canonical Basin Hashing, and Composition Splitting.
 
-Implements (`v2.2.1-redteam-zero-leakage`):
+Implements (`v2.2.1-zero-leakage`):
 - Gate 1 (Non-MP / Alexandria Reduced-Formula Hard Exclusion): 100% unconditional exclusion
   of any non-MP entry whose canonical reduced chemical formula appears in WBM's 168,150+
   unique reduced formulas.

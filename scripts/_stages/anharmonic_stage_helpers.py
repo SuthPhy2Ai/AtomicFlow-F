@@ -1,36 +1,26 @@
 #!/usr/bin/env python3
-"""Progressive Layer-by-Layer Trainer for `AtomicFlow V5.3` (`L1-v5.3` -> `L3-v5.3` -> `L4-v5.3`).
+"""Progressive Layer-by-Layer Trainer for `AtomicFlow V5.2` (`L1-v5.2` Anharmonic FC2+FC3 PES -> `L3-v5.2` Macro -> `L4-v5.2` Micro).
 
-Physics-Driven Upgrades Over `V5.2` (`CPS = 0.91361 / 0.90297 #11 -> Target Global Top 10 / #9 >= 0.918`,
-Strictly `< 62,296,064` unique params, `100%` Zero-Teacher, `0` FIRE steps, `100%` Triple Zero-Leakage):
-  1. **Stage `L1-v5.3` (`l1_v53_5pt_anharmonic_pes`, `10,000` steps)**:
-     - Warm-starts from `V5.2 L1`'s `1.3913 meV` `10L` `ASVDTrunk2D` trunk (`adb3b746...`).
-     - Enforces **100% Triple Zero-Leakage** across ALL 7 `train_lmdb_dirs` + `mptrj_pool` (`>= 103` `PhononDB-103`
-       IDs + `Val 2000` strictly excluded, `0%` WBM).
-     - **Fixes `Diag A` `-0.500 / -0.844 meV` OOD Overbinding Drift**: Enables `overbind_penalty_weight = 0.45` on
-       near-hull metastable `MPtrj` crystals PLUS an explicit off-equilibrium / multi-transmute OOD anti-overbinding
-       term (`relu(E_tea - E_stu)`) alongside DDP global zero-bias `FP64` anchor (`bias_anchor = 2.50`, `huber_beta = 0.0012`).
-     - **Fixes `Diag B` `37%–96%` Rocksalt Halide `FC3` Error & `0.17–0.45 GPa` Soft-Salt Stress Offset**:
-       Uses **5-Point Localized Symmetry-Breaking `(0, ±δ, ±2δ)` Richardson `FC2 + Dual-Amplitude FC3`** distillation
-       (`55%` localized 1–2 atom kicks breaking cubic inversion symmetry just like `phono3py`, `<= 4` cryst / `<= 112`
-       atoms -> `<= 560` double-backward atoms `< 45 GiB` VRAM, hard `2 <= na_i <= 112` OOM/DDP guard) + adjacent
-       4-interval Cauchy-Born trapezoidal work consistency `(0→±δ→±2δ)` + **`3×` stronger conservative stress &
-       equilibrium `σ(0)` (`s0_gpa = 0.10 GPa`) supervision** on soft polar halides/hydrides/chalcogenides & III-V
-       antimonides (`Ga/Al/In + Sb/As/P`). Permanently locks `0.000 ULP SHA-256`.
-  2. **Stage `L3-v5.3` (`l3_v53_macro_heal`, `6,000` steps)**:
-     - Warm-starts from `V5.2`'s `0.05747 Å` Macro champion onto locked `L1-v5.3` under **`boost_v53`** ranks
-       (`62,252,572 < 62,296,064`, `+43,492` safety margin, `312` shared ptrs!) with full `V33SymBreakMacroAuxCriterion`,
-       `V3.6` velocity KD, `bf16`, and `Operator-SVD SWA` -> **`Gate G3-v53` (`<= 0.0568 Å`)**.
-  3. **Stage `L4-v5.3` (`l4_v53_micro_k3_riemannian`, `10,000` steps)**:
-     - Warm-starts from `V5.2`'s `0.05467 Å` Micro champion projected into wider `boost_v53` Micro ranks
-       (`micro_r_ffn_hot=72, micro_r_ada=40, micro_r_mix_scalars=40`, strictly `< 62,296,064`).
-     - Full `V4.1-P3` Riemannian physics (`forward_force_stress_distill`, `REPA/Step2-REPA`, `Basin`, `Thermo 1st/2nd`)
-       PLUS a **disjoint 3-Step Unrolled Terminal Polish Pass (`K_micro = 3`: `lam = 1/3 -> 1/2 -> 1.0`, `0` FIRE!)**
-       with tight zero-deadzone lattice-strain (`lambda_lattice = 14.0`) and Step-3 `forward_terminal_thermo_subbatch`
-       (`F -> 0, σ -> 0`) supervision to crush soft-salt `+0.4% to +1.7%` residual volume/stress errors!
-     - **Controlled `Gate G4-v53` `K=2` vs `K=3` Tournament on `Static Val 2,000`**: Evaluates every candidate at BOTH
-       `micro_steps = 2` and `micro_steps = 3` (RMSD, `moyo 1e-2 / 1e-5`, `E_Rel`, residual `fmax/smax`) and exports the
-       winning pure-student bundle (`ZeroTeacherFirewall(strict=True)`) directly to `model_vault/v5.3_top10_flagship_cycle01/autonomous_champion.pt`!
+Key Upgrades Over `V5.1` (`CPS = 0.9104 -> Target >= 0.918`, Strictly `< 62,296,064`, `100%` Zero-Teacher):
+  1. **Stage `L1-v5.2` (`l1_v52_anharmonic_pes`, `8,000` steps)**:
+     - Warm-starts from `V5.1 L1`'s `1.4577 meV` `10L` `ASVDTrunk2D` trunk (`58` scalar matrices, native `delta_mu == 0`).
+     - Enforces **Triple Zero-Leakage** (`0%` Val 2000, `0%` WBM, `0%` `PhononDB-103` — explicitly excluding all `103` `mp_id`s!).
+     - Adds exact symmetric `(0, +δ, -δ)` 3-point **`FC2` + `FC3` (`d³E/du³`)** anharmonic phonon curvature distillation on
+       polar-priority (`<= 6` crystals, `<= 192` atoms) training crystals + DDP global zero-bias `FP64` OOD energy anchor
+       (`huber_beta = 0.0015`, `bias_anchor = 2.0`) under DDP-exact `FP64` Energy-Anchored `PCGrad` (`curv_cap = 0.55`).
+     - Permanently locks `0.000 ULP` `SHA-256` upon passing **`Gate G1-v52`**.
+  2. **Stage `L3-v5.2` (`l3_v52_macro_heal`, `10,000` steps)**:
+     - Warm-starts Macro-Flow-LoRA (`boost_1`: `62,007,836 < 62,296,064`, `312` shared ptrs) directly from `V5.1`'s learned
+       `L3` effective dense weights projected onto `L1-v5.2` (`~0.059 Å` Step-0 start instead of `0.083 Å`!).
+     - Restores full `V33SymBreakMacroAuxCriterion` (pre-warmed `REPA + Basin + Disp` + disjoint `Thermo 1st/2nd + Force-Zero`)
+       alongside zero-deadzone `V33SymBreakMacroFlowLoss` (`#335` Prophet-only idemp), `V3.6` velocity KD (`3.0 -> 0.5`),
+       `bf16`, and `Operator-SVD SWA` -> **`Gate G3-v52` (`< 0.0575 Å`)**.
+  3. **Stage `L4-v5.2` (`l4_v52_micro_riemannian`, `10,000` steps)**:
+     - Warm-starts Micro-LoRA directly from `V5.1 L4`'s learned effective dense weights onto locked `L1-v5.2` + `L3-v5.2`
+       (`healed_macro_sd` injected prior to `extract_v51_macro_flow_mod_refs` for `0.0` Step-0 drift!).
+     - Full `V4.1-P3` Riemannian physics (`forward_force_stress_distill`, `REPA/Step2-REPA`, `Basin`, `Thermo 1st/2nd`, `bf16`,
+       `Operator-SVD SWA`, `step0+best` `SVD-Soup`) -> **`Gate G4-v52` (`RMSD < 0.0548 Å`, `E_Rel < 1.60 meV`)** +
+       `ZeroTeacherFirewall(strict=True)` Vault export!
 """
 
 from __future__ import annotations
@@ -39,16 +29,18 @@ import argparse
 import copy
 import datetime
 import gc
+import gzip
 import importlib
 import json
 import math
 import os
 import random
+import re
 import shutil
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -56,29 +48,41 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import numpy as np
+import pyarrow.parquet as pq
 import torch
 import torch.distributed as dist
-import torch.nn.functional as F
+import torch.nn as nn
 import torch.nn.utils.parametrize as parametrize
+from torch.utils.data import DataLoader
 import yaml
 
-ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[1])))
+ROOT = Path(os.environ.get("PROPHET_FLOW_ROOT", str(Path(__file__).resolve().parents[2])))
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
-t21 = importlib.import_module("21_train_v30_micro_refiner")
-t41 = importlib.import_module("41_train_v36_macro_lora")
-t51 = importlib.import_module("51_train_v38_asvd_macro")
-t57 = importlib.import_module("57_train_v40_riemannian_micro")
-t63 = importlib.import_module("63_train_v50_autonomous_flagship")
-p68 = importlib.import_module("68_v51_layerwise_calib_and_probe")
-p69 = importlib.import_module("69_train_v51_energy_first_cascade")
-p71 = importlib.import_module("71_train_v52_anharmonic_cascade")
+t21 = importlib.import_module("micro_refiner_helpers")
+t41 = importlib.import_module("macro_lora_helpers")
+t51 = importlib.import_module("asvd_macro_helpers")
+t57 = importlib.import_module("riemannian_micro_helpers")
+t63 = importlib.import_module("autonomous_pes_helpers")
+p68 = importlib.import_module("calibrate_asvd_trunk")
+p69 = importlib.import_module("energy_first_stage_helpers")
 
+from prophet_flow.data.clustered_sampler import (
+    CompositionClusteredBatchSampler,
+    MixedRegimeCurriculum,
+)
+from prophet_flow.data.trajectory_lmdb import (
+    MultiLMDBTrajectoryDataset,
+    TrajectoryLMDBDataset,
+    collate_prophet_flow,
+)
+from prophet_flow.data.v26_heavy_tail_dataset import V26HeavyTailTrajectoryDataset
 from prophet_flow.eval.zero_teacher_firewall import (
-    EV_PER_A3_TO_GPA,
     V50_EXACT_TEACHER_PARAM_CEILING,
     ZeroTeacherFirewall,
 )
@@ -94,124 +98,455 @@ from prophet_flow.losses.v50_multitask_pes_flow_loss import (
     cauchy_born_trapezoidal_work_loss,
     stoichiometry_safe_energy_loss,
 )
-from prophet_flow.losses.v53_anharmonic_5pt_loss import (
-    build_v53_5pt_anharmonic_quintets,
-    build_v53_priority_species_index_sets,
-    compute_v53_priority_graph_mask,
-    is_v53_soft_anharmonic_species_list,
-    supercell_tile_factors_for_atom_count,
-    symmetric_5pt_fc2_fc3_stress_loss,
-    tile_small_crystals_to_supercell_for_5pt,
+from prophet_flow.losses.v52_anharmonic_phonon_loss import (
+    build_polar_species_index_sets,
+    build_symmetric_anharmonic_triplets,
+    compute_polar_anharmonic_graph_mask,
+    is_polar_anharmonic_species_list,
+    symmetric_fc2_fc3_anharmonic_loss,
 )
 from prophet_flow.manifold.crystal_quotient import (
     compute_cartesian_chord,
     mod_unit_interval,
     zero_com_torus_logmap,
 )
-from prophet_flow.manifold.log_metric_strain import (
-    exp_strain_step,
-    right_log_metric_strain,
-)
+from prophet_flow.manifold.log_metric_strain import exp_strain_step, right_log_metric_strain
+from prophet_flow.models.mcsd_flow_backbone import ProphetFlowModel
 from prophet_flow.models.v35_blocklora_micro import V35BlockLoRARankConfig, _clean_checkpoint_sd
 from prophet_flow.models.v36_duallora_cascade import (
     build_v36_blocklora_macro_model,
     extract_operator_deltas_generic,
     extract_v27_base_trunk_tensors,
 )
+from prophet_flow.models.v40_riemannian_micro import V40RiemannianMicroRefinerModel
+from prophet_flow.models.autonomous_pes_cascade import MicroPESFeedbackBridge
 from prophet_flow.models.v51_energy_trunk_asvd import (
     V51AutonomousEnergyFirstCascade,
     V51EnergyTrunkASVDConfig,
     V51FlowDualLoRARankConfig,
     V51StatePure10LPES,
     extract_prophet10_metadata_and_sd,
+    extract_v51_energy_tap_refs,
+    extract_v51_macro_flow_mod_refs,
+    parameterize_flow_stage_on_v51_energy_trunk,
     rebind_v51_flow_shared_ptrs,
     relocate_oeq_buffers_to_device,
 )
 
 
-def _score_l1_v53(vm: Mapping[str, Any]) -> float:
-    v2k_mae = float(vm.get("val2000_eq_e_mae_vs_teacher_meV", vm["val_e_mae_vs_teacher_meV"]))
-    v2k_bias = abs(float(vm.get("val2000_eq_e_bias_vs_teacher_meV", vm["val_e_bias_vs_teacher_meV"])))
-    side_e = float(vm["val_e_mae_vs_teacher_meV"])
-    side_bias = abs(float(vm.get("val_e_bias_vs_teacher_meV", 0.0)))
-    f_ph = float(vm["val_f_mae_phonon_meV_A"])
-    k_srme = float(vm["val_k_phonon_srme_proxy"])
-    return round(
-        -1.0 * v2k_mae - 0.50 * v2k_bias - 0.25 * side_e - 0.35 * side_bias - 0.08 * f_ph - 15.0 * k_srme,
-        6,
+@torch.no_grad()
+def _extract_effective_dense_and_nonparam_cpu(m: nn.Module) -> Tuple[Dict[str, torch.Tensor], Dict[str, torch.Tensor]]:
+    eff_layers: Dict[str, torch.Tensor] = {}
+    non_param_sd: Dict[str, torch.Tensor] = {}
+    for mod_name, sm in m.named_modules():
+        if parametrize.is_parametrized(sm):
+            for attr in sm.parametrizations.keys():
+                eff_layers[f"{mod_name}.{attr}"] = getattr(sm, attr).detach().cpu().clone()
+    for k, v in m.state_dict().items():
+        if ".tp." in k or ".parametrizations." in k or k.endswith(("species_cov_radii", ".w_base", ".u_base", ".v_base", ".output_mask")):
+            continue
+        if k not in eff_layers:
+            non_param_sd[k] = v.detach().cpu().clone()
+    return eff_layers, non_param_sd
+
+
+@torch.no_grad()
+def build_v52_cascade_from_v52_energy_and_v51_bundle_warmstart(
+    healed_pes_ckpt_path: str | Path,
+    v51_bundle_path: str | Path,
+    flow_rank_cfg: V51FlowDualLoRARankConfig,
+    healed_macro_sd: Optional[Mapping[str, torch.Tensor]] = None,
+    use_kernel: bool = True,
+    device: Optional[str | torch.device] = None,
+    max_total_params: int = V50_EXACT_TEACHER_PARAM_CEILING,
+) -> V51AutonomousEnergyFirstCascade:
+    """Builds a `V5.2` cascade on locked `L1-v5.2` PES trunk, warm-starting Macro & Micro from `V5.1` effective weights!"""
+    dev_obj = torch.device("cuda:0" if torch.cuda.is_available() else "cpu") if device is None else torch.device(device)
+    if dev_obj.type == "cuda" and torch.cuda.is_available():
+        if dev_obj.index is None:
+            dev_obj = torch.device("cuda", torch.cuda.current_device())
+        torch.cuda.set_device(dev_obj)
+    eff_kernel = bool(use_kernel and dev_obj.type == "cuda" and torch.cuda.is_available())
+
+    pes_ck = torch.load(healed_pes_ckpt_path, map_location="cpu", weights_only=False)
+    meta = dict(pes_ck["arch_metadata"])
+    asvd_cfg = V51EnergyTrunkASVDConfig.from_dict(pes_ck["asvd_config"])
+    pes_sd = pes_ck.get("ema_pes_sd") or pes_ck["pes_state_dict"]
+    locked_sha = pes_ck.get("locked_energy_sha256")
+
+    pes_model = V51StatePure10LPES(
+        arch_metadata=meta,
+        use_kernel=eff_kernel,
+        enable_direct_fs_head=bool(pes_ck.get("enable_direct_fs_head", True)),
+    ).to(dev_obj)
+    pes_model.apply_asvd_parametrization_(asvd_cfg)
+    pes_model.load_state_dict(pes_sd, strict=False)
+    pes_model.eval()
+    pes_model.requires_grad_(False)
+    relocate_oeq_buffers_to_device(pes_model, dev_obj)
+    if locked_sha is None:
+        locked_sha = pes_model.compute_core_pes_sha256_digest()
+    elif pes_model.compute_core_pes_sha256_digest() != locked_sha:
+        raise RuntimeError("Healed L1-v5.2 PES checkpoint failed its own locked SHA-256 verification!")
+
+    # Load V5.1 autonomous bundle on CPU (~2s!) to extract exact effective dense Macro & Micro weights + arch flags!
+    v51_pay = torch.load(v51_bundle_path, map_location="cpu", weights_only=False)
+    v51_cas = V51AutonomousEnergyFirstCascade.from_autonomous_bundle(v51_pay, device="cpu", use_kernel=False)
+    v51_cas.eval()
+    o3_specs = dict(v51_cas.o3_specs)
+    mac_flags = dict(v51_pay["macro_arch_flags"])
+    mic_flags = dict(v51_pay["micro_arch_flags"])
+    mac_dense_w, mac_non_param = _extract_effective_dense_and_nonparam_cpu(v51_cas.macro_model)
+    mic_dense_w, mic_non_param = _extract_effective_dense_and_nonparam_cpu(v51_cas.micro_model)
+    init_warp = float(v51_cas.micro_model.current_warp_coeff()) if bool(mic_flags.get("enable_warped_pullback", True)) else 0.0
+    del v51_cas, v51_pay
+
+    macro_model = ProphetFlowModel(
+        n_species=len(meta["atomic_numbers"]),
+        lmax=int(meta["lmax"]),
+        hidden_irreps=str(meta["hidden_irreps"]),
+        n_layers=len(flow_rank_cfg.tap_layers),
+        cutoffs=list(meta["cutoffs"]),
+        radial_basis_size=int(meta["radial_basis_size"]),
+        radial_mlp_size=int(meta["radial_mlp_size"]),
+        radial_mlp_layers=int(meta["radial_mlp_layers"]),
+        radial_polynomial_p=float(meta["radial_polynomial_p"]),
+        mlp_init_scale=float(meta["mlp_init_scale"]),
+        index_weights=bool(meta["index_weights"]),
+        layer_norm=bool(meta["layer_norm"]),
+        shift=float(meta["shift"]),
+        scale=float(meta["scale"]),
+        avg_n_neighbors=float(meta["avg_n_neighbors"]),
+        atom_energies=list(meta["atom_energies"]),
+        atomic_numbers=list(meta["atomic_numbers"]),
+        use_kernel=eff_kernel,
+        model_name=str(meta.get("model_name", "prophet-06")),
+        cond_dim=int(mac_flags["cond_dim"]),
+        enable_edge_spring=bool(mac_flags["enable_edge_spring"]),
+        edge_spring_cutoff=float(mac_flags["edge_spring_cutoff"]),
+        edge_spring_hidden_dim=int(mac_flags["edge_spring_hidden_dim"]),
+        enable_wyckoff_seed=bool(mac_flags["enable_wyckoff_seed"]),
+        fp32_sh_and_step=bool(mac_flags["fp32_sh_and_step"]),
+    ).to(dev_obj)
+    macro_model.load_state_dict(mac_non_param, strict=False)
+
+    e_refs = extract_v51_energy_tap_refs(pes_model, tap_layers=flow_rank_cfg.tap_layers)
+    parameterize_flow_stage_on_v51_energy_trunk(
+        flow_model=macro_model,
+        energy_tap_refs=e_refs,
+        o3_specs=o3_specs,
+        flow_rank_cfg=flow_rank_cfg,
+        is_micro=False,
+        target_dense_weights=mac_dense_w,
+        asvd_damp=float(asvd_cfg.asvd_damp),
+    )
+    if healed_macro_sd is not None:
+        macro_model.load_state_dict(healed_macro_sd, strict=False)
+
+    micro_model = V40RiemannianMicroRefinerModel(
+        n_species=len(meta["atomic_numbers"]),
+        lmax=int(meta["lmax"]),
+        hidden_irreps=str(meta["hidden_irreps"]),
+        n_layers=len(flow_rank_cfg.tap_layers),
+        cutoffs=list(meta["cutoffs"]),
+        radial_basis_size=int(meta["radial_basis_size"]),
+        radial_mlp_size=int(meta["radial_mlp_size"]),
+        radial_mlp_layers=int(meta["radial_mlp_layers"]),
+        radial_polynomial_p=float(meta["radial_polynomial_p"]),
+        mlp_init_scale=float(meta["mlp_init_scale"]),
+        index_weights=bool(meta["index_weights"]),
+        layer_norm=bool(meta["layer_norm"]),
+        shift=float(meta["shift"]),
+        scale=float(meta["scale"]),
+        avg_n_neighbors=float(meta["avg_n_neighbors"]),
+        atom_energies=list(meta["atom_energies"]),
+        atomic_numbers=list(meta["atomic_numbers"]),
+        use_kernel=eff_kernel,
+        model_name=str(meta.get("model_name", "prophet-06")),
+        cond_dim=int(mic_flags["cond_dim"]),
+        max_disp_A=float(mic_flags["max_disp_A"]),
+        max_strain=float(mic_flags["max_strain"]),
+        enable_edge_spring=bool(mic_flags["enable_edge_spring"]),
+        edge_spring_cutoff=float(mic_flags["edge_spring_cutoff"]),
+        edge_spring_hidden_dim=int(mic_flags["edge_spring_hidden_dim"]),
+        enable_secant_memory=bool(mic_flags["enable_secant_memory"]),
+        enable_spd_metric_arch=bool(mic_flags["enable_spd_metric_arch"]),
+        enable_powell_bfgs=bool(mic_flags["enable_powell_bfgs"]),
+        enable_warped_pullback=bool(mic_flags["enable_warped_pullback"]),
+        riem_hidden_dim=int(mic_flags.get("riem_hidden_dim", 48)),
+        piezo_channels=int(mic_flags.get("piezo_channels", 16)),
+        voigt_hidden_dim=int(mic_flags.get("voigt_hidden_dim", 48)),
+        voigt_c02=int(mic_flags.get("voigt_c02", 24)),
+        voigt_c4=int(mic_flags.get("voigt_c4", 16)),
+    ).to(dev_obj)
+    micro_model.load_state_dict(mic_non_param, strict=False)
+    if bool(mic_flags.get("enable_warped_pullback", True)):
+        micro_model.set_warp_coeff(init_warp)
+
+    f_refs = extract_v51_macro_flow_mod_refs(macro_model, n_taps=len(flow_rank_cfg.tap_layers))
+    parameterize_flow_stage_on_v51_energy_trunk(
+        flow_model=micro_model,
+        energy_tap_refs=e_refs,
+        o3_specs=o3_specs,
+        flow_rank_cfg=flow_rank_cfg,
+        is_micro=True,
+        macro_flow_mod_refs=f_refs,
+        target_dense_weights=mic_dense_w,
+        asvd_damp=float(asvd_cfg.asvd_damp),
     )
 
-
-def _score_k_comparable(res: Mapping[str, Any]) -> float:
-    """Cross-K-comparable selection score removing the `ov_m` step-position artifact (`k_u==0`: `1/2` for K=2 vs `1/3` for K=3)."""
-    return round(
-        float(res["val_sel_v51_dual"]) + 0.0125 * float(res.get("val_overshoot_rate_rmsd_k1_to_k2", 0.0)),
-        6,
+    mic_bridge = MicroPESFeedbackBridge(scalar_dim=pes_model.scalar_dim).to(dev_obj)
+    cascade = V51AutonomousEnergyFirstCascade(
+        pes_model=pes_model,
+        macro_model=macro_model,
+        micro_model=micro_model,
+        o3_specs=o3_specs,
+        asvd_cfg=asvd_cfg,
+        flow_rank_cfg=flow_rank_cfg,
+        micro_bridge=mic_bridge,
+        macro_steps=2,
+        micro_steps=2,
+        enable_terminal_micro_pes_bridge=False,
+        locked_energy_sha256=locked_sha,
+        max_total_params=int(max_total_params),
     )
+    cascade.assert_energy_trunk_0ulp_intact()
+    relocate_oeq_buffers_to_device(cascade, dev_obj)
+    return cascade
 
 
-def _zero_com_vec(v: torch.Tensor, batch: torch.Tensor, num_graphs: int) -> torch.Tensor:
-    bt_l = batch.long()
-    cnt = torch.bincount(bt_l, minlength=num_graphs).clamp_min(1).to(v.dtype)
-    sm = torch.zeros((num_graphs, v.shape[-1]), dtype=v.dtype, device=v.device)
-    sm.index_add_(0, bt_l, v)
-    return v - (sm / cnt.unsqueeze(-1)).index_select(0, bt_l)
+_MP_ID_RE = re.compile(r"(?:mp|mvc)-\d+")
 
 
-def _radial_deadzone_vec(err: torch.Tensor, dz_node: torch.Tensor) -> torch.Tensor:
-    norm = torch.linalg.norm(err, dim=-1).clamp_min(1e-12)
-    return err * (F.relu(norm - dz_node) / norm).unsqueeze(-1)
+def _extract_mp_tokens(raw: Any) -> Set[str]:
+    s = str(raw or "").strip()
+    if not s:
+        return set()
+    toks = set(_MP_ID_RE.findall(s))
+    toks.add(s)
+    return toks
 
 
-def _radial_deadzone_mat(err: torch.Tensor, dz_graph: torch.Tensor) -> torch.Tensor:
-    norm = torch.linalg.norm(err.reshape(err.shape[0], 9), dim=-1).clamp_min(1e-12)
-    return err * (F.relu(norm - dz_graph) / norm).view(-1, 1, 1)
-
-
-_NODE_KEYS = frozenset({
-    "species", "atomic_numbers", "frac_t", "frac_1", "frac_0", "frac_target_step",
-    "forces_t", "forces_1", "forces_target", "batch",
-})
-
-
-def _slice_micro_subbatch(
-    micro_b: Mapping[str, Any],
-    sub_frac: float,
-    device: torch.device,
-) -> Dict[str, Any]:
-    """Slices a clean random subbatch of graphs from `micro_b` (handling `N == B` cleanly via explicit node keys!)."""
-    bt = micro_b["batch"].long()
-    B = int(micro_b["cell_t"].shape[0])
-    n_sub = max(2, min(B, int(round(B * float(sub_frac)))))
-    if n_sub >= B:
-        return dict(micro_b)
-
-    sel_g, _ = torch.sort(torch.randperm(B, device=device)[:n_sub])
-    rm = torch.full((B,), -1, dtype=torch.long, device=device)
-    rm[sel_g] = torch.arange(n_sub, dtype=torch.long, device=device)
-    b_sub = rm.index_select(0, bt)
-    m_node = b_sub >= 0
-
-    out: Dict[str, Any] = {}
-    for k, v in micro_b.items():
-        if k == "batch":
-            out[k] = b_sub[m_node]
-        elif k == "num_graphs":
-            out[k] = int(n_sub)
-        elif isinstance(v, torch.Tensor):
-            if k in _NODE_KEYS and v.ndim >= 1 and int(v.shape[0]) == int(bt.shape[0]):
-                out[k] = v[m_node]
-            elif v.ndim >= 1 and int(v.shape[0]) == B:
-                out[k] = v.index_select(0, sel_g)
-            else:
-                out[k] = v
+def _load_phonondb103_exclude_ids(json_path_str: str) -> Set[str]:
+    out: Set[str] = set()
+    cand_paths: List[Path] = []
+    if json_path_str:
+        cand_paths.append(Path(json_path_str))
+    cand_paths.extend(
+        [
+            ROOT / "data" / "phonons" / "2024-11-09-kappas-phononDB-PBE-noNAC.json.gz",
+            Path("data/phonons/2024-11-09-kappas-phononDB-PBE-noNAC.json.gz"),
+        ]
+    )
+    for p in cand_paths:
+        if not p.is_file():
+            continue
+        if p.suffix == ".gz":
+            with gzip.open(p, "rt", encoding="utf-8") as fh:
+                doc = json.load(fh)
         else:
-            out[k] = v
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(doc, Mapping) and isinstance(doc.get("per_material"), list):
+            for item in doc["per_material"]:
+                for tok in _extract_mp_tokens(item.get("material_id", "")):
+                    if _MP_ID_RE.fullmatch(tok):
+                        out.add(tok)
+        elif isinstance(doc, Mapping):
+            for k_raw, v_raw in doc.items():
+                for tok in _extract_mp_tokens(k_raw):
+                    if _MP_ID_RE.fullmatch(tok):
+                        out.add(tok)
+                if isinstance(v_raw, Mapping):
+                    for k_id in ("material_id", "mp_id"):
+                        for tok in _extract_mp_tokens(v_raw.get(k_id, "")):
+                            if _MP_ID_RE.fullmatch(tok):
+                                out.add(tok)
+        elif isinstance(doc, list):
+            for item in doc:
+                if isinstance(item, Mapping):
+                    for k_id in ("material_id", "mp_id"):
+                        for tok in _extract_mp_tokens(item.get(k_id, "")):
+                            if _MP_ID_RE.fullmatch(tok):
+                                out.add(tok)
+        if len(out) >= 103:
+            break
+    if len(out) < 103:
+        raise RuntimeError(
+            f"[V5.2 Triple Zero-Leakage Firewall] Expected >= 103 PhononDB-103 mp_ids, got {len(out)} "
+            f"(checked {[str(c) for c in cand_paths]})."
+        )
     return out
 
 
-# ==================== STAGE L1-v5.3: ZERO-BIAS OVERBINDING + 5-PT LOCALIZED FC2+FC3 10L PES ====================
-def run_stage_l1_v53_5pt_anharmonic(
+def _collect_val_exclude_ids(calib_dir: Path) -> Set[str]:
+    excl: Set[str] = set()
+    side_p = calib_dir / "val_2000_pes_phonon_ref.pt"
+    if side_p.is_file():
+        vs = torch.load(side_p, map_location="cpu", weights_only=False)
+        for fr_v in vs.get("val_true_dft_equilibria", []):
+            for k_id in ("mp_id", "material_id", "traj_id"):
+                excl |= _extract_mp_tokens(fr_v.get(k_id, ""))
+        del vs
+    vp_p = ROOT / "data_store" / "exp_dft_tail_splicing" / "val_2000_pairs.pt"
+    if vp_p.is_file():
+        vp_raw = torch.load(vp_p, map_location="cpu", weights_only=False)
+        vp_list = list(vp_raw if isinstance(vp_raw, list) else vp_raw.get("pairs", vp_raw))
+        for it_v in vp_list:
+            for k_id in ("traj_id", "mp_id", "material_id"):
+                excl |= _extract_mp_tokens(it_v.get(k_id, ""))
+        del vp_raw
+    return excl
+
+
+def _build_v52_zero_leakage_dataloaders(
+    cfg: Dict[str, Any],
+    exclude_ids: Set[str],
+    rank: int,
+    world_size: int,
+    device: torch.device,
+    seed: int = 5201,
+    val_seed: int = 5000,
+    no_val: bool = False,
+) -> Tuple[Optional[DataLoader], Any, Optional[DataLoader], int]:
+    """Mirrors `t63.build_v50_dataloaders` while strictly pre-filtering `exclude_ids` (PhononDB-103 + Val 2000)
+    out of EVERY training LMDB shard via native `V26HeavyTailTrajectoryDataset(indices=keep_idx)`!"""
+    d_cfg = cfg["data"]
+    o_cfg = cfg["optim"]
+    c_cfg = cfg.get("curriculum") or {}
+    max_s = int(o_cfg.get("max_steps", 8000))
+    cd_s = int(o_cfg.get("cooldown_start_step", int(0.65 * max_s)))
+    s1 = int(c_cfg.get("stage1_steps", 0))
+    s2 = int(c_cfg.get("stage2_steps", cd_s))
+    s3 = int(c_cfg.get("stage3_steps", max(1, max_s - cd_s)))
+    batch_size = int(d_cfg.get("batch_size_per_gpu", 40))
+
+    mixed_curric = MixedRegimeCurriculum.from_config(
+        d_cfg.get("mixed_curriculum", None),
+        stage1_steps=s1,
+        stage2_steps=s2,
+        stage3_steps=s3,
+    )
+    train_lmdb_spec = (
+        cfg["paths"].get("train_lmdb_dirs")
+        or d_cfg.get("train_lmdb_dirs")
+        or cfg["paths"]["train_lmdb_dir"]
+    )
+    p3_lmdb = ROOT / "data_store" / "v40_p3_multi_transmute_extra40k" / "lmdb_train_multi_transmute"
+    if isinstance(train_lmdb_spec, list) and (p3_lmdb / "trajectories.lmdb").is_file():
+        if str(p3_lmdb) not in [str(x) for x in train_lmdb_spec]:
+            train_lmdb_spec = list(train_lmdb_spec) + [str(p3_lmdb)]
+
+    if isinstance(train_lmdb_spec, (str, Path)):
+        paths = [Path(p.strip()) for p in str(train_lmdb_spec).split(",") if p.strip()]
+    else:
+        paths = [Path(p) for p in train_lmdb_spec]
+
+    children: List[V26HeavyTailTrajectoryDataset] = []
+    total_excluded_rows = 0
+    total_kept_rows = 0
+    for i, p in enumerate(paths):
+        keep_idx: Optional[np.ndarray] = None
+        meta_p = p / "meta_index.parquet"
+        if exclude_ids and meta_p.is_file():
+            schema_cols = set(pq.ParquetFile(meta_p).schema.names)
+            id_cols = [c for c in ("traj_id", "mp_id", "material_id") if c in schema_cols]
+            if id_cols:
+                tbl = pq.read_table(meta_p, columns=id_cols)
+                n_rows = int(tbl.num_rows)
+                col_lists = [tbl[c].to_pylist() for c in id_cols]
+                keep_list: List[int] = []
+                for row_i in range(n_rows):
+                    hit = False
+                    for cl in col_lists:
+                        val = cl[row_i]
+                        if val is not None:
+                            s_val = str(val).strip()
+                            if s_val in exclude_ids or any(m in exclude_ids for m in _MP_ID_RE.findall(s_val)):
+                                hit = True
+                                break
+                    if not hit:
+                        keep_list.append(row_i)
+                total_excluded_rows += n_rows - len(keep_list)
+                total_kept_rows += len(keep_list)
+                if len(keep_list) < n_rows:
+                    keep_idx = np.asarray(keep_list, dtype=np.int64)
+        ds_i = V26HeavyTailTrajectoryDataset(
+            db_dir=p,
+            indices=keep_idx,
+            fixed_point_prob=float(d_cfg.get("fixed_point_prob_dataset", 0.0)),
+            one_step_prob=float(d_cfg.get("one_step_prob", 1.0)),
+            ridge_prob=float(d_cfg.get("ridge_prob", 0.04)),
+            heavy_tail_shear_prob=float(d_cfg.get("heavy_tail_shear_prob", 0.42)),
+            sublattice_shock_prob=float(d_cfg.get("sublattice_shock_prob", 0.60)),
+            multi_sublattice_prob=float(d_cfg.get("multi_sublattice_prob", 0.55)),
+            static_alpha_core=float(d_cfg.get("static_alpha_core", 0.66)),
+            seed=int(seed) + rank + i * 101,
+        )
+        children.append(ds_i)
+
+    train_ds = children[0] if len(children) == 1 else MultiLMDBTrajectoryDataset(children)
+    if rank == 0:
+        print(
+            f"[V5.2 Triple Zero-Leakage LMDB Filter] Filtered {len(paths)} training LMDBs against "
+            f"{len(exclude_ids):,} forbidden IDs -> excluded {total_excluded_rows:,} rows, kept {len(train_ds):,} rows.",
+            flush=True,
+        )
+    eff_bs = min(batch_size, max(2, len(train_ds)))
+    train_sampler = CompositionClusteredBatchSampler(
+        dataset=train_ds,
+        batch_size=eff_bs,
+        basins_per_comp=int(d_cfg.get("basins_per_comp", 2)),
+        views_per_basin=int(d_cfg.get("views_per_basin", 2)),
+        polymorph_oversample_prob=float(d_cfg.get("polymorph_oversample_prob", 0.50)),
+        ridge_injection_prob=float(d_cfg.get("ridge_injection_prob", 0.08)),
+        num_replicas=world_size,
+        rank=rank,
+        drop_last=len(train_ds) >= eff_bs * world_size,
+        seed=int(seed),
+        mixed_curriculum=mixed_curric,
+    )
+    train_ds.close()
+    train_loader = DataLoader(
+        train_ds,
+        batch_sampler=train_sampler,
+        num_workers=int(d_cfg.get("num_workers", 0)),
+        persistent_workers=False,
+        collate_fn=collate_prophet_flow,
+        pin_memory=(device.type == "cuda"),
+    )
+
+    val_loader: Optional[DataLoader] = None
+    val_dir = Path(cfg["paths"].get("val_lmdb_dir", ""))
+    if (rank == 0) and (not no_val) and val_dir.is_dir() and (val_dir / "trajectories.lmdb").exists():
+        val_ds = TrajectoryLMDBDataset(
+            db_dir=val_dir,
+            fixed_point_prob=0.0,
+            one_step_prob=1.0,
+            ridge_prob=0.0,
+            seed=int(val_seed),
+        )
+        val_ds.close()
+        val_loader = DataLoader(
+            val_ds,
+            batch_size=min(batch_size, max(1, len(val_ds))),
+            shuffle=False,
+            num_workers=0,
+            collate_fn=collate_prophet_flow,
+        )
+    return train_loader, train_sampler, val_loader, int(total_excluded_rows)
+
+
+def _score_l1_v52(vm: Mapping[str, Any]) -> float:
+    v2k_mae = float(vm.get("val2000_eq_e_mae_vs_teacher_meV", vm["val_e_mae_vs_teacher_meV"]))
+    v2k_bias = abs(float(vm.get("val2000_eq_e_bias_vs_teacher_meV", vm["val_e_bias_vs_teacher_meV"])))
+    side_e = float(vm["val_e_mae_vs_teacher_meV"])
+    f_ph = float(vm["val_f_mae_phonon_meV_A"])
+    k_srme = float(vm["val_k_phonon_srme_proxy"])
+    return round(-1.0 * v2k_mae - 0.50 * v2k_bias - 0.15 * side_e - 0.08 * f_ph - 12.0 * k_srme, 6)
+
+
+# ==================== STAGE L1-v5.2: ANHARMONIC FC2+FC3 + ZERO-BIAS OOD 10L PES HEAL ====================
+def run_stage_l1_v52_anharmonic(
     args: argparse.Namespace,
     cfg: Dict[str, Any],
     rank: int,
@@ -225,35 +560,22 @@ def run_stage_l1_v53_5pt_anharmonic(
         out_dir.mkdir(parents=True, exist_ok=True)
 
     p_cfg = cfg["paths"]
-    l1_cfg = dict(cfg.get("l1_v53") or {})
+    l1_cfg = dict(cfg.get("l1_v52") or {})
+    init_ckpt_path = args.l1_warmstart_ckpt or p_cfg["v51_l1_healed_pes_ckpt"]
+    init_ck = torch.load(init_ckpt_path, map_location="cpu", weights_only=False)
+    meta = dict(init_ck["arch_metadata"])
+    asvd_cfg = V51EnergyTrunkASVDConfig.from_dict(init_ck["asvd_config"])
+    init_sd = init_ck.get("ema_pes_sd") or init_ck["pes_state_dict"]
     use_kern = bool(device.type == "cuda" and torch.cuda.is_available())
 
-    meta_ref, clean_sd = extract_prophet10_metadata_and_sd(p_cfg["prophet_checkpoint"])
-    pes_clean_ref = V51StatePure10LPES(
-        arch_metadata=meta_ref, use_kernel=use_kern, enable_direct_fs_head=False
-    ).to(device)
-    pes_clean_ref.load_dense_prophet10_weights_(clean_sd)
-    pes_clean_ref.eval()
-    pes_clean_ref.requires_grad_(False)
-    relocate_oeq_buffers_to_device(pes_clean_ref, device)
-    del clean_sd
+    def _build_pes(k_flag: bool) -> V51StatePure10LPES:
+        pm = V51StatePure10LPES(arch_metadata=meta, use_kernel=k_flag, enable_direct_fs_head=True).to(device)
+        pm.apply_asvd_parametrization_(asvd_cfg)
+        pm.load_state_dict(init_sd, strict=False)
+        relocate_oeq_buffers_to_device(pm, device)
+        return pm
 
-    warm_path = Path(args.l1_warmstart_ckpt or p_cfg["v52_l1_healed_pes_ckpt"])
-    warm_ck = torch.load(warm_path, map_location="cpu", weights_only=False)
-    meta = dict(warm_ck["arch_metadata"])
-    asvd_cfg = V51EnergyTrunkASVDConfig.from_dict(warm_ck["asvd_config"])
-    warm_sd = warm_ck.get("ema_pes_sd") or warm_ck["pes_state_dict"]
-
-    def _build_student_pes(k_flag: bool) -> V51StatePure10LPES:
-        m = V51StatePure10LPES(
-            arch_metadata=meta, use_kernel=k_flag, enable_direct_fs_head=True
-        ).to(device)
-        m.apply_asvd_parametrization_(asvd_cfg)
-        m.load_state_dict(warm_sd, strict=False)
-        relocate_oeq_buffers_to_device(m, device)
-        return m
-
-    student_pes = _build_student_pes(use_kern)
+    student_pes = _build_pes(use_kern)
     if use_kern and device.type == "cuda":
         try:
             student_pes.train()
@@ -266,74 +588,84 @@ def run_stage_l1_v53_5pt_anharmonic(
             student_pes.zero_grad(set_to_none=True)
         except RuntimeError as exc_oeq:
             if is_root:
-                print(f"[L1-v5.3 OEQ Double-Backward Probe] Falling back to use_kernel=False ({exc_oeq})", flush=True)
+                print(f"[L1-v5.2 OEQ Double-Backward Probe] Falling back to use_kernel=False ({exc_oeq})", flush=True)
             del student_pes
             torch.cuda.empty_cache()
-            student_pes = _build_student_pes(False)
+            student_pes = _build_pes(False)
 
-    ema_pes = _build_student_pes(use_kern)
+    ema_pes = _build_pes(use_kern)
     ema_pes.eval()
     ema_pes.requires_grad_(False)
-    del warm_ck, warm_sd
 
-    student_pes.train()
-    student_pes.requires_grad_(True)
-    if hasattr(student_pes, "atom_energies") and isinstance(student_pes.atom_energies, torch.Tensor):
-        student_pes.atom_energies.requires_grad_(False)
+    _, clean_sd = extract_prophet10_metadata_and_sd(p_cfg["prophet_checkpoint"])
+    pes_clean_ref = V51StatePure10LPES(arch_metadata=meta, use_kernel=use_kern, enable_direct_fs_head=False).to(device)
+    pes_clean_ref.load_dense_prophet10_weights_(clean_sd)
+    pes_clean_ref.eval()
+    pes_clean_ref.requires_grad_(False)
+    relocate_oeq_buffers_to_device(pes_clean_ref, device)
+    del clean_sd
 
-    asvd_p, dense_p, dir_p = [], [], []
+    asvd_params, dense_params, dir_head_params = [], [], []
     for k, p in student_pes.named_parameters():
-        if ".tp." in k or p.numel() == 0 or not p.requires_grad:
+        if ".tp." in k or p.numel() == 0:
             continue
-        if k.startswith("direct_fs_head."):
-            dir_p.append(p)
-        elif ".parametrizations." in k:
-            asvd_p.append(p)
+        p.requires_grad_(True)
+        if ".parametrizations." in k:
+            asvd_params.append(p)
+        elif k.startswith("direct_fs_head."):
+            dir_head_params.append(p)
         else:
-            dense_p.append(p)
+            dense_params.append(p)
 
-    trunk_trainable = asvd_p + dense_p
-    all_trainable = trunk_trainable + dir_p
+    trunk_trainable = asvd_params + dense_params
     optimizer = torch.optim.AdamW(
         [
-            {"params": asvd_p, "lr": float(l1_cfg.get("lr_asvd", 3.5e-5)), "weight_decay": 0.0},
-            {"params": dense_p, "lr": float(l1_cfg.get("lr_dense", 3.5e-6)), "weight_decay": 0.0},
-            {"params": dir_p, "lr": float(l1_cfg.get("lr_dir_head", 1.2e-4)), "weight_decay": 0.0},
+            {"params": asvd_params, "lr": float(l1_cfg.get("lr_asvd", 4.0e-5)), "weight_decay": 0.0},
+            {"params": dense_params, "lr": float(l1_cfg.get("lr_dense", 4.0e-6)), "weight_decay": 0.0},
+            {"params": dir_head_params, "lr": float(l1_cfg.get("lr_dir_head", 1.5e-4)), "weight_decay": 1.0e-5},
         ],
         betas=(0.9, 0.98),
         eps=1e-8,
     )
 
-    total_steps = int(args.max_steps or l1_cfg.get("max_steps", 10000))
-    warmup_steps = min(int(l1_cfg.get("warmup_steps", 250)), max(1, total_steps // 10))
+    total_steps = int(args.max_steps or l1_cfg.get("max_steps", 8000))
+    warmup_steps = min(int(l1_cfg.get("warmup_steps", 200)), max(1, total_steps // 10))
     cooldown_start = min(int(l1_cfg.get("cooldown_start_step", int(0.60 * total_steps))), max(1, int(0.65 * total_steps)))
     min_lr_ratio = float(l1_cfg.get("min_lr_ratio", 0.05))
-    ema_decay = float(l1_cfg.get("ema_decay", 0.9965))
+    ema_decay = float(l1_cfg.get("ema_decay", 0.9960))
     scheduler = p69._make_lr_scheduler(optimizer, total_steps, warmup_steps, cooldown_start, min_factor=min_lr_ratio)
 
-    seed = int(l1_cfg.get("seed", 5301)) + rank * 1009  # L1b: configurable so continue-training does not replay V5.3-L1 data order
+    seed = 5201 + rank * 1009
     calib_dir = Path(p_cfg["calib_dir"])
     val_sidecar_full = torch.load(calib_dir / "val_2000_pes_phonon_ref.pt", map_location="cpu", weights_only=False)
     val_sidecar = val_sidecar_full if (is_root and not args.no_val) else None
 
-    # 100% Provable Triple Zero-Leakage (`Val 2000` + `103/103 PhononDB-103` + `0% WBM`) across ALL LMDBs & MPtrj!
-    excl_ids = p71._collect_val_exclude_ids(calib_dir)
-    phonondb_ids = p71._load_phonondb103_exclude_ids(str(p_cfg.get("phonondb103_exclude_json", "")))
-    excl_ids |= phonondb_ids
-
+    # Triple Zero-Leakage ID Exclusion (`Val 2000` + `PhononDB-103` [103/103] + `0% WBM`) across BOTH LMDBs & MPtrj!
+    excl_ids: Set[str] = set()
+    for fr_v in val_sidecar_full.get("val_true_dft_equilibria", []):
+        for k_id in ("mp_id", "material_id", "traj_id"):
+            excl_ids |= _extract_mp_tokens(fr_v.get(k_id, ""))
     vp_l1_path = ROOT / "data_store" / "exp_dft_tail_splicing" / "val_2000_pairs.pt"
     val_pairs_l1: Optional[List[Dict[str, Any]]] = None
-    if is_root and (not args.no_val) and vp_l1_path.is_file():
+    if vp_l1_path.is_file():
         vp_raw = torch.load(vp_l1_path, map_location="cpu", weights_only=False)
-        val_pairs_l1 = list(vp_raw if isinstance(vp_raw, list) else vp_raw.get("pairs", vp_raw))
+        vp_list = list(vp_raw if isinstance(vp_raw, list) else vp_raw.get("pairs", vp_raw))
+        for it_v in vp_list:
+            for k_id in ("traj_id", "mp_id", "material_id"):
+                excl_ids |= _extract_mp_tokens(it_v.get(k_id, ""))
+        if is_root and not args.no_val:
+            val_pairs_l1 = vp_list
         del vp_raw
     del val_sidecar_full
 
-    train_loader, train_sampler, _, lmdb_excl_rows = p71._build_v52_zero_leakage_dataloaders(
+    phonondb_ids = _load_phonondb103_exclude_ids(str(p_cfg.get("phonondb103_exclude_json", "")))
+    excl_ids |= phonondb_ids
+
+    train_loader, train_sampler, _, lmdb_excl_rows = _build_v52_zero_leakage_dataloaders(
         cfg=cfg, exclude_ids=excl_ids, rank=rank, world_size=world_size, device=device, seed=seed, no_val=True
     )
 
-    prio_sets = build_v53_priority_species_index_sets(meta["atomic_numbers"])
+    hh_idx, ch_idx, cat_idx = build_polar_species_index_sets(meta["atomic_numbers"])
     max_fmax_mp = float(l1_cfg.get("mptrj_max_fmax", 0.40))
     max_s_kbar = float(l1_cfg.get("mptrj_max_stress_kbar", 35.0))
 
@@ -345,7 +677,7 @@ def run_stage_l1_v53_5pt_anharmonic(
         filtered_mp = []
         for fr in raw_mp:
             mid = str(fr.get("mp_id", fr.get("material_id", fr.get("traj_id", "")))).strip()
-            toks_mid = p71._extract_mp_tokens(mid)
+            toks_mid = _extract_mp_tokens(mid)
             if toks_mid & phonondb_ids:
                 n_phonondb_excluded += 1
                 continue
@@ -359,11 +691,11 @@ def run_stage_l1_v53_5pt_anharmonic(
                 filtered_mp.append(fr)
         mptrj_pool = filtered_mp[rank::world_size]
         del raw_mp, filtered_mp
-    n_prio_mp = sum(1 for fr in mptrj_pool if is_v53_soft_anharmonic_species_list(fr["species"], *prio_sets))
+    n_polar_mp = sum(1 for fr in mptrj_pool if is_polar_anharmonic_species_list(fr["species"], hh_idx, ch_idx, cat_idx))
     if is_root:
         print(
-            f"[L1-v5.3 Triple Zero-Leakage Corpus] Loaded {len(mptrj_pool):,} MPtrj frames/rank "
-            f"(priority_soft_ionic_pnictide={n_prio_mp:,}, MPtrj PhononDB-103 excluded={n_phonondb_excluded:,}, "
+            f"[L1-v5.2 Triple Zero-Leakage Corpus] Loaded {len(mptrj_pool):,} MPtrj frames/rank "
+            f"(polar={n_polar_mp:,}, MPtrj PhononDB-103 excluded={n_phonondb_excluded:,}, "
             f"LMDB excluded={lmdb_excl_rows:,} from {len(phonondb_ids)} PhononDB-103 IDs, 0% WBM).",
             flush=True,
         )
@@ -402,16 +734,15 @@ def run_stage_l1_v53_5pt_anharmonic(
     metrics_jsonl = out_dir / "train_metrics.jsonl"
     if is_root and val_sidecar is not None and start_step == 0:
         v0 = p68.evaluate_10l_pes_on_val_sidecar(ema_pes, pes_clean_ref, val_sidecar, device, val_pairs=val_pairs_l1)
-        best_sel = _score_l1_v53(v0)
+        best_sel = _score_l1_v52(v0)
         if not args.no_save:
             with open(metrics_jsonl, "a", encoding="utf-8") as mf:
-                mf.write(json.dumps({"step": 0, "sel_l1_v53": best_sel, **v0}) + "\n")
+                mf.write(json.dumps({"step": 0, "sel_l1_v52": best_sel, **v0}) + "\n")
             _save_l1_ck(out_dir / "best.pt", 0)
         print(
-            f"  >> [L1-v5.3 Init @ Step 0] Val2000_Eq={v0.get('val2000_eq_e_mae_vs_teacher_meV', 0.0):.4f} meV "
-            f"(bias={v0.get('val2000_eq_e_bias_vs_teacher_meV', 0.0):+.4f}) | SideE={v0['val_e_mae_vs_teacher_meV']:.4f} "
-            f"(bias={v0.get('val_e_bias_vs_teacher_meV', 0.0):+.4f}) | F_ph={v0['val_f_mae_phonon_meV_A']:.2f} | "
-            f"K_SRME={v0['val_k_phonon_srme_proxy']:.5f} | Sel={best_sel:.4f}",
+            f"  >> [L1-v5.2 Init @ Step 0] Val2000_Eq={v0.get('val2000_eq_e_mae_vs_teacher_meV', 0.0):.4f} meV "
+            f"(bias={v0.get('val2000_eq_e_bias_vs_teacher_meV', 0.0):+.4f}) | SideE={v0['val_e_mae_vs_teacher_meV']:.4f} meV | "
+            f"F_ph={v0['val_f_mae_phonon_meV_A']:.2f} meV/A | K_SRME={v0['val_k_phonon_srme_proxy']:.5f} | Sel={best_sel:.4f}",
             flush=True,
         )
     p69._barrier(cpu_pg)
@@ -424,27 +755,22 @@ def run_stage_l1_v53_5pt_anharmonic(
     mp_bsz = int((cfg.get("data") or {}).get("batch_size_per_gpu", 40))
     max_mp_batch_atoms = 880
 
-    mptrj_prob = float(l1_cfg.get("mptrj_prob", 0.40))
-    huber_beta_e = float(l1_cfg.get("energy_huber_beta", 0.0012))
-    pair_diff_w = float(l1_cfg.get("energy_pair_diff_weight", 1.60))
-    bias_anchor_w = float(l1_cfg.get("energy_bias_anchor", 2.50))
-    overbind_w = float(l1_cfg.get("overbind_penalty_weight", 0.45))
-    q_max_cryst = int(l1_cfg.get("quintet_max_crystals", 4))
-    q_max_atoms = int(l1_cfg.get("quintet_max_atoms", 112))
-    rattle_rng = tuple(float(x) for x in l1_cfg.get("rattle_amp_range", [0.020, 0.040]))
-    voigt_rng = tuple(float(x) for x in l1_cfg.get("voigt_strain_range", [0.0020, 0.0065]))
+    mptrj_prob = float(l1_cfg.get("mptrj_prob", 0.45))
+    huber_beta_e = float(l1_cfg.get("energy_huber_beta", 0.0015))
+    pair_diff_w = float(l1_cfg.get("energy_pair_diff_weight", 1.50))
+    bias_anchor_w = float(l1_cfg.get("energy_bias_anchor", 2.00))
+    tri_max_cryst = int(l1_cfg.get("triplet_max_crystals", 6))
+    tri_max_atoms = int(l1_cfg.get("triplet_max_atoms", 192))
+    rattle_rng = tuple(float(x) for x in l1_cfg.get("rattle_amp_range", [0.015, 0.045]))
+    voigt_rng = tuple(float(x) for x in l1_cfg.get("voigt_strain_range", [0.002, 0.008]))
     voigt_p = float(l1_cfg.get("voigt_prob", 0.25))
-    local_p = float(l1_cfg.get("localized_prob", 0.55))
-    prio_w = float(l1_cfg.get("priority_weight", 3.0))
-    prio_max_frac = float(l1_cfg.get("priority_max_fraction", 0.65))
-    prio_loss_w = float(l1_cfg.get("priority_loss_weight", 1.65))
-    w_s_cons = float(l1_cfg.get("w_stress_cons", 0.25))
-    w_s_eq0 = float(l1_cfg.get("w_stress_eq0", 0.30))
+    polar_prio_w = float(l1_cfg.get("polar_priority_weight", 2.5))
+    polar_max_frac = float(l1_cfg.get("polar_max_fraction", 0.60))
+    polar_loss_w = float(l1_cfg.get("polar_loss_weight", 1.50))
     w_fc2 = float(l1_cfg.get("w_fc2", 0.35))
-    w_fc3 = float(l1_cfg.get("w_fc3", 0.35))
-    w_fc4 = float(l1_cfg.get("w_fc4", 0.12))
+    w_fc3 = float(l1_cfg.get("w_fc3", 0.25))
     w_work = float(l1_cfg.get("w_work", 1.50))
-    w_eq0 = float(l1_cfg.get("w_eq0", 0.30))
+    w_eq0 = float(l1_cfg.get("w_eq0", 0.25))
     curv_cap = float(l1_cfg.get("pcgrad_curv_cap", 0.55))
 
     def _sample_mptrj_basin_batch() -> Dict[str, torch.Tensor]:
@@ -498,9 +824,9 @@ def run_stage_l1_v53_5pt_anharmonic(
         g_c_acc: List[Optional[torch.Tensor]] = [None] * len(trunk_trainable)
 
         for micro_idx in range(grad_accum):
-            # Rank-invariant step coin for 100% DDP lockstep
+            # Rank-invariant coin flip so DDP ranks advance `train_loader` in lockstep & compute homogeneous `bias_anchor`
             use_mptrj = bool(mptrj_pool) and (
-                random.Random(5300 + int(global_step) * 97 + int(micro_idx)).random() < mptrj_prob
+                random.Random(5200 + int(global_step) * 97 + int(micro_idx)).random() < mptrj_prob
             )
             if use_mptrj:
                 mb = _sample_mptrj_basin_batch()
@@ -511,7 +837,6 @@ def run_stage_l1_v53_5pt_anharmonic(
                     sp_b, f_eq, c_eq, bt_b, rattle_amp_range=(0.005, 0.045), voigt_strain_range=(0.0015, 0.008), voigt_prob=0.35
                 )
                 use_jit = torch.rand((B_cur,), device=device) < 0.45
-                is_offeq_b = use_jit
                 f_mix = torch.where(use_jit.index_select(0, bt_b).unsqueeze(-1), tw_j["frac_delta"], f_eq)
                 c_mix = torch.where(use_jit.view(B_cur, 1, 1), tw_j["cell_delta"], c_eq)
             else:
@@ -527,7 +852,6 @@ def run_stage_l1_v53_5pt_anharmonic(
                 u_draw = torch.rand((B_cur,), device=device)
                 use_jit = (u_draw >= 0.45) & (u_draw < 0.85)
                 use_entry = u_draw >= 0.85
-                is_offeq_b = use_jit | use_entry
                 with torch.no_grad():
                     alpha_e = 0.05 + 0.13 * torch.rand((B_cur,), dtype=torch.float64, device=device)
                     df_e = zero_com_torus_logmap(f_eq.double(), bg["frac_t"].detach().double(), batch=bt_b, num_graphs=B_cur)
@@ -550,7 +874,7 @@ def run_stage_l1_v53_5pt_anharmonic(
             with torch.no_grad():
                 t_cons = pes_clean_ref.forward_conservative(sp_b, f_mix, c_mix, bt_b, create_graph=False)
 
-            # Disjoint Pass A: Tight FP64 Energy + Global DDP Zero-Bias + OOD/Off-Eq Anti-Overbinding + Detached direct_fs
+            # Disjoint Pass A: Tight FP64 Energy + Global DDP Zero-Bias Anchor + Detached direct_fs_head
             pes_dir_out = student_pes.forward_energy_and_direct(
                 species=sp_b,
                 frac_coords=f_mix,
@@ -566,11 +890,9 @@ def run_stage_l1_v53_5pt_anharmonic(
                 e_hull_ref=eh_b,
                 huber_beta=huber_beta_e,
                 pair_diff_weight=pair_diff_w,
-                overbind_penalty_weight=overbind_w,
+                overbind_penalty_weight=0.0,
             )
-            p64_a = pes_dir_out["energy_per_atom"].double()
-            t64_a = t_cons["energy_per_atom"].double()
-            loc_bias_64 = (p64_a - t64_a).mean()
+            loc_bias_64 = (pes_dir_out["energy_per_atom"].double() - t_cons["energy_per_atom"].double()).mean()
             if world_size > 1 and dist.is_available() and dist.is_initialized():
                 glob_bias_det = loc_bias_64.detach().clone()
                 dist.all_reduce(glob_bias_det, op=dist.ReduceOp.SUM)
@@ -578,31 +900,20 @@ def run_stage_l1_v53_5pt_anharmonic(
                 eff_bias_64 = (glob_bias_det - loc_bias_64.detach()) + loc_bias_64
             else:
                 eff_bias_64 = loc_bias_64
-            bias_anchor = F.smooth_l1_loss(
-                eff_bias_64, torch.zeros_like(eff_bias_64), beta=huber_beta_e
-            ).to(torch.float32)
+            bias_anchor = (eff_bias_64 ** 2).to(torch.float32)
 
-            # Explicit OOD / Off-Equilibrium Anti-Overbinding Penalty with 2*huber_beta (2.4 meV) symmetric scatter margin
-            # Keeps zero-mean equilibrium scatter centered at 0.00 meV while eliminating -0.50/-0.84 meV OOD overbinding tails!
-            overbind_err = F.relu((t64_a - p64_a) - 2.0 * huber_beta_e)
-            if bool(is_offeq_b.any()):
-                offeq_overbind = F.smooth_l1_loss(
-                    overbind_err[is_offeq_b], torch.zeros_like(overbind_err[is_offeq_b]), beta=huber_beta_e
-                ).to(torch.float32)
-            else:
-                offeq_overbind = (p64_a * 0.0).sum().to(torch.float32)
-
-            loss_e = 50.0 * (loss_e_core + bias_anchor_w * bias_anchor + overbind_w * offeq_overbind)
+            loss_e = 50.0 * (loss_e_core + bias_anchor_w * bias_anchor)
             loss_dir = asinh_charbonnier_vec_loss(
                 pes_dir_out["pred_forces_dir"], t_cons["forces_cons"].float()
-            ) + 0.40 * asinh_charbonnier_stress_loss(pes_dir_out["pred_stress_dir"], t_cons["stress_cons"].float())
+            ) + 0.35 * asinh_charbonnier_stress_loss(pes_dir_out["pred_stress_dir"], t_cons["stress_cons"].float())
             if not torch.isfinite(loss_e + loss_dir):
-                raise RuntimeError(f"[L1-v5.3] Non-finite Pass-A loss at step {global_step}")
+                raise RuntimeError(f"[L1-v5.2] Non-finite Pass-A loss at step {global_step}")
             with torch.no_grad():
                 f_dir_mae = float(
                     torch.mean(
                         torch.linalg.norm(pes_dir_out["pred_forces_dir"] - t_cons["forces_cons"].float(), dim=-1)
-                    ).item() * 1000.0
+                    ).item()
+                    * 1000.0
                 )
             step_log.update(e_m)
             step_log["f_dir_mae_meV_A"] = f_dir_mae
@@ -612,144 +923,108 @@ def run_stage_l1_v53_5pt_anharmonic(
                 if p.grad is not None:
                     g_e_acc[idx_p] = p.grad.detach().clone() if g_e_acc[idx_p] is None else (g_e_acc[idx_p] + p.grad.detach())
                     p.grad = None
-            del pes_dir_out, loss_e, loss_e_core, loss_dir, t_cons, bias_anchor, offeq_overbind
+            del pes_dir_out, loss_e, loss_e_core, loss_dir, t_cons
 
-            # Disjoint Pass B: 5-Point Localized/Global/Voigt `(0, ±δ, ±2δ)` FC2+FC3 + Tight Stress (`<= 4 cryst / <= 112 atoms`!)
+            # Disjoint Pass B: Symmetric 3-Point (0, +δ, -δ) FC2 + FC3 Anharmonic Curvature (Polar-Prioritized, <= 6 cryst / <= 192 atoms!)
             counts_b = torch.bincount(bt_b, minlength=B_cur)
-            prio_b = compute_v53_priority_graph_mask(sp_b, bt_b, B_cur, *prio_sets).cpu().tolist()
+            polar_b = compute_polar_anharmonic_graph_mask(sp_b, bt_b, B_cur, hh_idx, ch_idx, cat_idx).cpu().tolist()
+            # Weighted random ordering (polar crystals get `polar_prio_w` priority, capped at `polar_max_frac`)
             scored_idx: List[Tuple[float, int]] = []
             for cid_i in range(B_cur):
-                w_i = prio_w if prio_b[cid_i] else 1.0
+                w_i = polar_prio_w if polar_b[cid_i] else 1.0
                 u_i = max(mp_rng.random(), 1e-9)
                 scored_idx.append((u_i ** (1.0 / w_i), cid_i))
             scored_idx.sort(key=lambda x: x[0], reverse=True)
 
-            picked_q: List[int] = []
-            q_atoms = 0
-            n_prio_picked = 0
-            max_prio_allowed = max(1, int(math.ceil(prio_max_frac * float(q_max_cryst))))
+            picked_d4: List[int] = []
+            d4_atoms = 0
+            n_pol_picked = 0
+            max_pol_allowed = max(1, int(math.ceil(polar_max_frac * float(tri_max_cryst))))
+            min_na_b = int(counts_b.min().item()) if B_cur > 0 else 0
             for _, cid_i in scored_idx:
                 na_i = int(counts_b[cid_i].item())
-                if na_i < 2:
+                if na_i < 2 or na_i > tri_max_atoms:
+                    continue  # 1-atom cells have 0 optical modes; >tri_max_atoms hard-capped against 3-pt OOM
+                if not picked_d4 and na_i > 120 and min_na_b <= 120:
                     continue
-                tx, ty, tz = supercell_tile_factors_for_atom_count(na_i)
-                eff_na_i = na_i * tx * ty * tz
-                if eff_na_i > q_max_atoms:
-                    continue  # Hard supercell-aware OOM guard: `5 * 112 = 560` double-backward atoms max!
-                if prio_b[cid_i] and n_prio_picked >= max_prio_allowed and len(picked_q) >= 1:
+                if polar_b[cid_i] and n_pol_picked >= max_pol_allowed and len(picked_d4) >= 2:
                     continue
-                if picked_q and (len(picked_q) >= q_max_cryst or (q_atoms + eff_na_i) > q_max_atoms):
+                if picked_d4 and (len(picked_d4) >= tri_max_cryst or (d4_atoms + na_i) > tri_max_atoms):
                     continue
-                picked_q.append(cid_i)
-                q_atoms += eff_na_i
-                if prio_b[cid_i]:
-                    n_prio_picked += 1
-                if len(picked_q) >= q_max_cryst or q_atoms >= int(0.9 * q_max_atoms):
+                picked_d4.append(cid_i)
+                d4_atoms += na_i
+                if polar_b[cid_i]:
+                    n_pol_picked += 1
+                if len(picked_d4) >= tri_max_cryst or d4_atoms >= int(0.9 * tri_max_atoms):
                     break
-            if not picked_q and B_cur > 0:
+            if not picked_d4 and B_cur > 0:
                 min_cid = int(torch.argmin(counts_b).item())
-                min_na = int(counts_b[min_cid].item())
-                tx_m, ty_m, tz_m = supercell_tile_factors_for_atom_count(min_na)
-                if min_na >= 2 and (min_na * tx_m * ty_m * tz_m) <= q_max_atoms:
-                    picked_q = [min_cid]
+                min_na_val = int(counts_b[min_cid].item())
+                if 2 <= min_na_val <= tri_max_atoms:
+                    picked_d4 = [min_cid]
 
-            if picked_q:
-                p_q, _ = torch.sort(torch.tensor(picked_q, dtype=torch.long, device=device))
-                n_q = int(p_q.numel())
-                rm_q = torch.full((B_cur,), -1, dtype=torch.long, device=device)
-                rm_q[p_q] = torch.arange(n_q, dtype=torch.long, device=device)
-                b_q_r = rm_q.index_select(0, bt_b)
-                m_q = b_q_r >= 0
+            if picked_d4:
+                p_d4, _ = torch.sort(torch.tensor(picked_d4, dtype=torch.long, device=device))
+                n_d4 = int(p_d4.numel())
+                rm_d4 = torch.full((B_cur,), -1, dtype=torch.long, device=device)
+                rm_d4[p_d4] = torch.arange(n_d4, dtype=torch.long, device=device)
+                b_d4_r = rm_d4.index_select(0, bt_b)
+                m_d4 = b_d4_r >= 0
             else:
-                m_q = torch.zeros((int(sp_b.shape[0]),), dtype=torch.bool, device=device)
-
-            if bool(m_q.any()):
-                sp_q, f0_q, c0_q, b_q = tile_small_crystals_to_supercell_for_5pt(
-                    sp_b[m_q], f_eq[m_q], c_eq.index_select(0, p_q), b_q_r[m_q]
-                )
-                pr_q = compute_v53_priority_graph_mask(sp_q, b_q, n_q, *prio_sets)
-                qt = build_v53_5pt_anharmonic_quintets(
-                    sp_q, f0_q, c0_q, b_q,
-                    rattle_amp_range=rattle_rng,
-                    voigt_strain_range=voigt_rng,
-                    voigt_prob=voigt_p,
-                    localized_prob=local_p,
+                m_d4 = torch.zeros((int(sp_b.shape[0]),), dtype=torch.bool, device=device)
+            if bool(m_d4.any()):
+                sp_4 = sp_b[m_d4]
+                f0_4 = f_eq[m_d4]
+                c0_4 = c_eq.index_select(0, p_d4)
+                b_4 = b_d4_r[m_d4]
+                pol_4 = compute_polar_anharmonic_graph_mask(sp_4, b_4, n_d4, hh_idx, ch_idx, cat_idx)
+                tri = build_symmetric_anharmonic_triplets(
+                    sp_4, f0_4, c0_4, b_4, rattle_amp_range=rattle_rng, voigt_strain_range=voigt_rng, voigt_prob=voigt_p
                 )
                 with torch.no_grad():
-                    tc_0 = pes_clean_ref.forward_conservative(sp_q, f0_q, c0_q, b_q, create_graph=False)
-                    tc_p1 = pes_clean_ref.forward_conservative(sp_q, qt["frac_p1"], qt["cell_p1"], b_q, create_graph=False)
-                    tc_m1 = pes_clean_ref.forward_conservative(sp_q, qt["frac_m1"], qt["cell_m1"], b_q, create_graph=False)
-                    tc_p2 = pes_clean_ref.forward_conservative(sp_q, qt["frac_p2"], qt["cell_p2"], b_q, create_graph=False)
-                    tc_m2 = pes_clean_ref.forward_conservative(sp_q, qt["frac_m2"], qt["cell_m2"], b_q, create_graph=False)
+                    tc_0 = pes_clean_ref.forward_conservative(sp_4, f0_4, c0_4, b_4, create_graph=False)
+                    tc_p = pes_clean_ref.forward_conservative(sp_4, tri["frac_plus"], tri["cell_plus"], b_4, create_graph=False)
+                    tc_m = pes_clean_ref.forward_conservative(sp_4, tri["frac_minus"], tri["cell_minus"], b_4, create_graph=False)
 
-                out_0 = student_pes.forward_conservative(sp_q, f0_q, c0_q, b_q, create_graph=True)
-                out_p1 = student_pes.forward_conservative(sp_q, qt["frac_p1"], qt["cell_p1"], b_q, create_graph=True)
-                out_m1 = student_pes.forward_conservative(sp_q, qt["frac_m1"], qt["cell_m1"], b_q, create_graph=True)
-                out_p2 = student_pes.forward_conservative(sp_q, qt["frac_p2"], qt["cell_p2"], b_q, create_graph=True)
-                out_m2 = student_pes.forward_conservative(sp_q, qt["frac_m2"], qt["cell_m2"], b_q, create_graph=True)
+                out_0 = student_pes.forward_conservative(sp_4, f0_4, c0_4, b_4, create_graph=True)
+                out_p = student_pes.forward_conservative(sp_4, tri["frac_plus"], tri["cell_plus"], b_4, create_graph=True)
+                out_m = student_pes.forward_conservative(sp_4, tri["frac_minus"], tri["cell_minus"], b_4, create_graph=True)
 
-                l_cons_fs = 0.25 * (
-                    asinh_charbonnier_vec_loss(out_p1["forces_cons"], tc_p1["forces_cons"].float())
-                    + asinh_charbonnier_vec_loss(out_m1["forces_cons"], tc_m1["forces_cons"].float())
-                    + asinh_charbonnier_vec_loss(out_p2["forces_cons"], tc_p2["forces_cons"].float())
-                    + asinh_charbonnier_vec_loss(out_m2["forces_cons"], tc_m2["forces_cons"].float())
-                ) + w_s_cons * 0.25 * (
-                    asinh_charbonnier_stress_loss(out_p1["stress_cons"], tc_p1["stress_cons"].float())
-                    + asinh_charbonnier_stress_loss(out_m1["stress_cons"], tc_m1["stress_cons"].float())
-                    + asinh_charbonnier_stress_loss(out_p2["stress_cons"], tc_p2["stress_cons"].float())
-                    + asinh_charbonnier_stress_loss(out_m2["stress_cons"], tc_m2["stress_cons"].float())
+                l_cons_fs = 0.5 * (
+                    asinh_charbonnier_vec_loss(out_p["forces_cons"], tc_p["forces_cons"].float())
+                    + asinh_charbonnier_vec_loss(out_m["forces_cons"], tc_m["forces_cons"].float())
+                ) + 0.075 * (
+                    asinh_charbonnier_stress_loss(out_p["stress_cons"], tc_p["stress_cons"].float())
+                    + asinh_charbonnier_stress_loss(out_m["stress_cons"], tc_m["stress_cons"].float())
                 )
-
-                l_fc2, l_fc3, l_eq0, anh_m = symmetric_5pt_fc2_fc3_stress_loss(
-                    f_pred_0=out_0["forces_cons"], f_pred_p1=out_p1["forces_cons"], f_pred_m1=out_m1["forces_cons"],
-                    f_pred_p2=out_p2["forces_cons"], f_pred_m2=out_m2["forces_cons"],
-                    f_ref_0=tc_0["forces_cons"].float(), f_ref_p1=tc_p1["forces_cons"].float(), f_ref_m1=tc_m1["forces_cons"].float(),
-                    f_ref_p2=tc_p2["forces_cons"].float(), f_ref_m2=tc_m2["forces_cons"].float(),
-                    s_pred_0=out_0["stress_cons"], s_pred_p1=out_p1["stress_cons"], s_pred_m1=out_m1["stress_cons"],
-                    s_pred_p2=out_p2["stress_cons"], s_pred_m2=out_m2["stress_cons"],
-                    s_ref_0=tc_0["stress_cons"].float(), s_ref_p1=tc_p1["stress_cons"].float(), s_ref_m1=tc_m1["stress_cons"].float(),
-                    s_ref_p2=tc_p2["stress_cons"].float(), s_ref_m2=tc_m2["stress_cons"].float(),
-                    du_char_b=qt["du_char_b"],
-                    deps_frob_b=qt["deps_frob_b"],
-                    is_voigt_b=qt["is_voigt_b"],
-                    batch=b_q,
-                    priority_graph_mask=pr_q,
-                    priority_loss_weight=prio_loss_w,
-                    fc4_weight=w_fc4,
-                    elastic_weight=0.12,
-                    eq_stress_weight=w_s_eq0,
+                l_fc2, l_fc3, l_eq0, anh_m = symmetric_fc2_fc3_anharmonic_loss(
+                    f_pred_0=out_0["forces_cons"], f_pred_p=out_p["forces_cons"], f_pred_m=out_m["forces_cons"],
+                    f_ref_0=tc_0["forces_cons"].float(), f_ref_p=tc_p["forces_cons"].float(), f_ref_m=tc_m["forces_cons"].float(),
+                    s_pred_0=out_0["stress_cons"], s_pred_p=out_p["stress_cons"], s_pred_m=out_m["stress_cons"],
+                    s_ref_0=tc_0["stress_cons"].float(), s_ref_p=tc_p["stress_cons"].float(), s_ref_m=tc_m["stress_cons"].float(),
+                    du_rms_b=tri["du_rms_b"],
+                    deps_frob_b=tri["deps_frob_b"],
+                    is_voigt_b=tri["is_voigt_b"],
+                    batch=b_4,
+                    polar_graph_mask=pol_4,
+                    polar_loss_weight=polar_loss_w,
+                    elastic_weight=0.08,
                 )
-
-                # Adjacent 4-interval Cauchy-Born trapezoidal work consistency `(0 -> ±δ -> ±2δ)` (exact O(δ³)!)
-                l_wk_p1 = cauchy_born_trapezoidal_work_loss(
-                    out_0["energy_per_atom"], out_p1["energy_per_atom"],
-                    out_0["forces_cons"], out_p1["forces_cons"],
-                    out_0["stress_cons"], out_p1["stress_cons"],
-                    f0_q, qt["frac_p1"], c0_q, qt["cell_p1"], b_q,
+                l_wk_p = cauchy_born_trapezoidal_work_loss(
+                    out_0["energy_per_atom"], out_p["energy_per_atom"],
+                    out_0["forces_cons"], out_p["forces_cons"],
+                    out_0["stress_cons"], out_p["stress_cons"],
+                    f0_4, tri["frac_plus"], c0_4, tri["cell_plus"], b_4,
                 )
-                l_wk_m1 = cauchy_born_trapezoidal_work_loss(
-                    out_0["energy_per_atom"], out_m1["energy_per_atom"],
-                    out_0["forces_cons"], out_m1["forces_cons"],
-                    out_0["stress_cons"], out_m1["stress_cons"],
-                    f0_q, qt["frac_m1"], c0_q, qt["cell_m1"], b_q,
+                l_wk_m = cauchy_born_trapezoidal_work_loss(
+                    out_0["energy_per_atom"], out_m["energy_per_atom"],
+                    out_0["forces_cons"], out_m["forces_cons"],
+                    out_0["stress_cons"], out_m["stress_cons"],
+                    f0_4, tri["frac_minus"], c0_4, tri["cell_minus"], b_4,
                 )
-                l_wk_p2 = cauchy_born_trapezoidal_work_loss(
-                    out_p1["energy_per_atom"], out_p2["energy_per_atom"],
-                    out_p1["forces_cons"], out_p2["forces_cons"],
-                    out_p1["stress_cons"], out_p2["stress_cons"],
-                    qt["frac_p1"], qt["frac_p2"], qt["cell_p1"], qt["cell_p2"], b_q,
-                )
-                l_wk_m2 = cauchy_born_trapezoidal_work_loss(
-                    out_m1["energy_per_atom"], out_m2["energy_per_atom"],
-                    out_m1["forces_cons"], out_m2["forces_cons"],
-                    out_m1["stress_cons"], out_m2["stress_cons"],
-                    qt["frac_m1"], qt["frac_m2"], qt["cell_m1"], qt["cell_m2"], b_q,
-                )
-                l_wk = 0.25 * (l_wk_p1 + l_wk_m1 + l_wk_p2 + l_wk_m2)
-
-                l_pass_b = l_cons_fs + w_fc2 * l_fc2 + w_fc3 * l_fc3 + w_work * l_wk + w_eq0 * l_eq0
+                l_pass_b = l_cons_fs + w_fc2 * l_fc2 + w_fc3 * l_fc3 + w_work * 0.5 * (l_wk_p + l_wk_m) + w_eq0 * l_eq0
                 if not torch.isfinite(l_pass_b):
-                    raise RuntimeError(f"[L1-v5.3] Non-finite Pass-B 5-pt anharmonic loss at step {global_step}")
+                    raise RuntimeError(f"[L1-v5.2] Non-finite Pass-B anharmonic loss at step {global_step}")
                 step_log.update(anh_m)
                 (l_pass_b * inv_accum).backward()
                 for idx_p, p in enumerate(trunk_trainable):
@@ -758,8 +1033,7 @@ def run_stage_l1_v53_5pt_anharmonic(
                             p.grad.detach().clone() if g_c_acc[idx_p] is None else (g_c_acc[idx_p] + p.grad.detach())
                         )
                         p.grad = None
-                del out_0, out_p1, out_m1, out_p2, out_m2, tc_0, tc_p1, tc_m1, tc_p2, tc_m2
-                del l_cons_fs, l_fc2, l_fc3, l_eq0, l_wk_p1, l_wk_m1, l_wk_p2, l_wk_m2, l_wk, l_pass_b
+                del out_0, out_p, out_m, tc_0, tc_p, tc_m, l_cons_fs, l_fc2, l_fc3, l_eq0, l_wk_p, l_wk_m, l_pass_b
 
         # DDP-Exact FP64 Energy-Anchored PCGrad Projection (`<g_trunk, g_E> >= ||g_E||^2`)
         for idx_p, p in enumerate(trunk_trainable):
@@ -774,28 +1048,36 @@ def run_stage_l1_v53_5pt_anharmonic(
         t21.sync_gradients_all_ranks(trunk_trainable, world_size=world_size)
         g_c_sync = [p.grad.detach().clone() for p in trunk_trainable]
 
-        dot_ec = sum(float(torch.sum(ge.double() * gc.double()).item()) for ge, gc in zip(g_e_sync, g_c_sync))
-        norm_e_sq = sum(float(torch.sum(ge.double() * ge.double()).item()) for ge in g_e_sync)
-        norm_c_sq = sum(float(torch.sum(gc.double() * gc.double()).item()) for gc in g_c_sync)
-        proj_alpha = (-dot_ec / (norm_e_sq + 1e-12)) if (dot_ec < 0.0 and norm_e_sq > 1e-12) else 0.0
-        eff_c_sq = max(0.0, norm_c_sq - (dot_ec * dot_ec / (norm_e_sq + 1e-12) if proj_alpha > 0.0 else 0.0))
-        norm_e = math.sqrt(max(norm_e_sq, 1e-18))
-        norm_c_eff = math.sqrt(max(eff_c_sq, 1e-18))
-        scale_c = min(1.0, (curv_cap * norm_e) / max(norm_c_eff, 1e-12)) if norm_c_sq > 1e-18 else 0.0
-
-        for p, ge, gc in zip(trunk_trainable, g_e_sync, g_c_sync):
-            gc_proj = gc + proj_alpha * ge if proj_alpha > 0.0 else gc
-            p.grad = (ge + scale_c * gc_proj).contiguous()
-        for p in dir_p:
-            if p.grad is None:
-                p.grad = torch.zeros_like(p.data)
-            elif not p.grad.is_contiguous():
+        for p in dir_head_params:
+            if p.grad is not None and not p.grad.is_contiguous():
                 p.grad = p.grad.contiguous()
-        t21.sync_gradients_all_ranks(dir_p, world_size=world_size)
+        t21.sync_gradients_all_ranks(dir_head_params, world_size=world_size)
+
+        with torch.no_grad():
+            dot_ec = torch.zeros((), dtype=torch.float64, device=device)
+            norm_e_sq = torch.zeros((), dtype=torch.float64, device=device)
+            for ge_i, gc_i in zip(g_e_sync, g_c_sync):
+                ge64 = ge_i.to(torch.float64)
+                gc64 = gc_i.to(torch.float64)
+                dot_ec = dot_ec + torch.sum(ge64 * gc64)
+                norm_e_sq = norm_e_sq + torch.sum(ge64 * ge64)
+            proj_coeff = float((dot_ec / (norm_e_sq + 1.0e-24)).item()) if float(dot_ec.item()) < 0.0 else 0.0
+
+            norm_c_perp_sq = torch.zeros((), dtype=torch.float64, device=device)
+            g_c_perp: List[torch.Tensor] = []
+            for ge_i, gc_i in zip(g_e_sync, g_c_sync):
+                gcp_i = (gc_i - proj_coeff * ge_i) if proj_coeff < 0.0 else gc_i
+                g_c_perp.append(gcp_i)
+                norm_c_perp_sq = norm_c_perp_sq + torch.sum(gcp_i.to(torch.float64) ** 2)
+
+            norm_e = math.sqrt(max(float(norm_e_sq.item()), 0.0))
+            norm_cp = math.sqrt(max(float(norm_c_perp_sq.item()), 0.0))
+            curv_scale = min(1.0, (curv_cap * norm_e) / max(norm_cp, 1.0e-12)) if norm_e > 0.0 else 0.0
+            for p, ge_i, gcp_i in zip(trunk_trainable, g_e_sync, g_c_perp):
+                p.grad = (ge_i + curv_scale * gcp_i).contiguous()
 
         gnorm = float(torch.nn.utils.clip_grad_norm_(trunk_trainable, max_norm=1.0).item())
-        if dir_p:
-            torch.nn.utils.clip_grad_norm_(dir_p, max_norm=1.0)
+        torch.nn.utils.clip_grad_norm_(dir_head_params, max_norm=1.0)
         optimizer.step()
         scheduler.step()
         global_step += 1
@@ -808,11 +1090,11 @@ def run_stage_l1_v53_5pt_anharmonic(
                 torch.cuda.reset_peak_memory_stats(device)
             cur_lr = float(optimizer.param_groups[0]["lr"])
             print(
-                f"[V5.3 L1-5pt Step {global_step:5d}/{total_steps}] "
-                f"E={step_log.get('e_mae_meV', 0.0):.2f}meV(b={step_log.get('e_bias_meV', 0.0):+.2f}) | "
-                f"FC2={step_log.get('k_fc2_srme_5pt', 0.0):.4f} FC3={step_log.get('k_fc3_srme_5pt', 0.0):.4f} "
-                f"(anh2d={step_log.get('f_anh_2d_mae_meV_A', 0.0):.1f}meV/A) | "
-                f"lr={cur_lr:.2e} | grad={gnorm:.2f} | {dt_ms:.1f}ms | VRAM={vram_gb:.2f}GB",
+                f"[V5.2 L1-Anharm Step {global_step:5d}/{total_steps}] "
+                f"E_MAE={step_log.get('e_mae_meV', 0.0):.2f}meV | F_dir={step_log.get('f_dir_mae_meV_A', 0.0):.1f} | "
+                f"FC2={step_log.get('k_fc2_srme_p', 0.0):.4f} FC3={step_log.get('k_fc3_srme_p', 0.0):.4f} "
+                f"(anh={step_log.get('f_anh_mae_meV_A', 0.0):.1f}meV/A) | lr={cur_lr:.2e} | grad={gnorm:.3f} | "
+                f"{dt_ms:.1f}ms | VRAM={vram_gb:.2f}GB",
                 flush=True,
             )
 
@@ -821,24 +1103,25 @@ def run_stage_l1_v53_5pt_anharmonic(
 
         if is_root and val_sidecar is not None and (global_step % val_every == 0 or global_step == total_steps):
             vm = p68.evaluate_10l_pes_on_val_sidecar(ema_pes, pes_clean_ref, val_sidecar, device, val_pairs=val_pairs_l1)
-            sc = _score_l1_v53(vm)
+            cur_sel = _score_l1_v52(vm)
             if not args.no_save:
                 with open(metrics_jsonl, "a", encoding="utf-8") as mf:
-                    mf.write(json.dumps({"step": global_step, "sel_l1_v53": sc, **vm}) + "\n")
-                if sc >= best_sel:
-                    best_sel = sc
+                    mf.write(json.dumps({"step": global_step, "sel_l1_v52": cur_sel, **vm}) + "\n")
+                if cur_sel >= best_sel:
+                    best_sel = cur_sel
                     _save_l1_ck(out_dir / "best.pt", global_step)
                     _save_l1_ck(out_dir / "latest.pt", global_step)
             print(
-                f"  >> [L1-v5.3 Val @ Step {global_step}] Val2000_Eq={vm.get('val2000_eq_e_mae_vs_teacher_meV', 0.0):.4f} "
-                f"(b={vm.get('val2000_eq_e_bias_vs_teacher_meV', 0.0):+.4f}) | SideE={vm['val_e_mae_vs_teacher_meV']:.4f} "
-                f"(b={vm.get('val_e_bias_vs_teacher_meV', 0.0):+.4f}) | F_ph={vm['val_f_mae_phonon_meV_A']:.2f} | "
-                f"K_SRME={vm['val_k_phonon_srme_proxy']:.5f} | Sel={sc:.4f} (best={best_sel:.4f})",
+                f"  >> [L1-v5.2 Val @ Step {global_step}] Val2000_Eq={vm.get('val2000_eq_e_mae_vs_teacher_meV', 0.0):.4f} meV "
+                f"(bias={vm.get('val2000_eq_e_bias_vs_teacher_meV', 0.0):+.4f}) | SideE={vm['val_e_mae_vs_teacher_meV']:.4f} | "
+                f"F_ph={vm['val_f_mae_phonon_meV_A']:.2f} meV/A | K_SRME={vm['val_k_phonon_srme_proxy']:.5f} | "
+                f"Sel={cur_sel:.4f} (best={best_sel:.4f})",
                 flush=True,
             )
         p69._barrier(cpu_pg)
 
     if is_root and not args.no_save:
+        # Candidate tournament: best_ema vs latest_ema vs latest_student
         cands_l1: List[Tuple[str, Dict[str, torch.Tensor], int]] = []
         seen_t: set = set()
         for nm, fp in [("best_ema", out_dir / "best.pt"), ("latest_ema", out_dir / "latest.pt")]:
@@ -857,10 +1140,10 @@ def run_stage_l1_v53_5pt_anharmonic(
             for nm, p_sd, st_i in cands_l1:
                 ema_pes.load_state_dict(p_sd, strict=False)
                 vm_c = p68.evaluate_10l_pes_on_val_sidecar(ema_pes, pes_clean_ref, val_sidecar, device, val_pairs=val_pairs_l1)
-                sc_c = _score_l1_v53(vm_c)
-                scored_l1.append({"name": nm, "step": st_i, "sel_l1_v53": sc_c, **vm_c})
+                sc_c = _score_l1_v52(vm_c)
+                scored_l1.append({"name": nm, "step": st_i, "sel_l1_v52": sc_c, **vm_c})
                 sd_map[nm] = p_sd
-            scored_l1.sort(key=lambda r: float(r["sel_l1_v53"]), reverse=True)
+            scored_l1.sort(key=lambda r: float(r["sel_l1_v52"]), reverse=True)
             win = scored_l1[0]
             win_sd = sd_map[win["name"]]
             win_step = int(win["step"])
@@ -877,7 +1160,7 @@ def run_stage_l1_v53_5pt_anharmonic(
         p69._atomic_save_pt(
             healed_path,
             {
-                "stage": "L1_v53_5pt_anharmonic_healed_10l_pes_frozen",
+                "stage": "L1_v52_anharmonic_healed_10l_pes_frozen",
                 "step": int(win_step),
                 "arch_metadata": dict(ema_pes.arch_metadata),
                 "enable_direct_fs_head": True,
@@ -896,24 +1179,24 @@ def run_stage_l1_v53_5pt_anharmonic(
             f1_gap = float(final_vm.get("val_self_readout_F1", 1.0)) - float(final_vm.get("val_teacher_readout_F1", 1.0))
             min_f1_gap = float(l1_cfg.get("gate_min_f1_gap", -0.005))
             passed_g1 = (
-                v2k_mae <= float(l1_cfg.get("gate_max_val2000_eq_meV", 1.25))
-                and abs(v2k_bias) <= float(l1_cfg.get("gate_max_abs_bias_meV", 0.20))
-                and float(final_vm["val_e_mae_vs_teacher_meV"]) <= float(l1_cfg.get("gate_max_side_e_meV", 2.75))
-                and float(final_vm["val_f_mae_phonon_meV_A"]) <= float(l1_cfg.get("gate_max_f_ph_meV_A", 16.0))
-                and float(final_vm["val_k_phonon_srme_proxy"]) <= float(l1_cfg.get("gate_max_k_srme_proxy", 0.060))
+                v2k_mae <= float(l1_cfg.get("gate_max_val2000_eq_meV", 1.35))
+                and abs(v2k_bias) <= float(l1_cfg.get("gate_max_abs_bias_meV", 0.30))
+                and float(final_vm["val_e_mae_vs_teacher_meV"]) <= float(l1_cfg.get("gate_max_side_e_meV", 3.10))
+                and float(final_vm["val_f_mae_phonon_meV_A"]) <= float(l1_cfg.get("gate_max_f_ph_meV_A", 15.5))
+                and float(final_vm["val_k_phonon_srme_proxy"]) <= float(l1_cfg.get("gate_max_k_srme_proxy", 0.062))
                 and f1_gap >= min_f1_gap
             )
             passed_nonreg_g1 = (
-                v2k_mae <= 1.45
-                and abs(v2k_bias) <= 0.30
-                and float(final_vm["val_f_mae_phonon_meV_A"]) <= 17.8
-                and float(final_vm["val_k_phonon_srme_proxy"]) <= 0.069
+                v2k_mae <= 1.50
+                and abs(v2k_bias) <= 0.35
+                and float(final_vm["val_f_mae_phonon_meV_A"]) <= 18.0
+                and float(final_vm["val_k_phonon_srme_proxy"]) <= 0.072
                 and f1_gap >= min_f1_gap
             )
         gate_doc = {
-            "layer_stage": "L1_v53_5pt_Anharmonic_ZeroBias_10L_PES_Heal_And_Freeze",
-            "passed_gate_g1_v53": bool(passed_g1),
-            "passed_non_regression_g1_vs_v52": bool(passed_nonreg_g1),
+            "layer_stage": "L1_v52_Anharmonic_FC2FC3_10L_PES_Heal_And_Freeze",
+            "passed_gate_g1_v52": bool(passed_g1),
+            "passed_non_regression_g1_vs_v51": bool(passed_nonreg_g1),
             "best_step": int(win_step),
             "locked_energy_sha256": locked_sha,
             "healed_pes_checkpoint": str(healed_path),
@@ -923,12 +1206,12 @@ def run_stage_l1_v53_5pt_anharmonic(
             "all_candidates": scored_l1,
         }
         p69._atomic_write_json(out_dir / "l1_gate_summary.json", gate_doc)
-        print(f"[L1-v5.3 Gate G1-v53 Summary] {json.dumps(gate_doc)}", flush=True)
+        print(f"[L1-v5.2 Gate G1-v52 Summary] {json.dumps(gate_doc)}", flush=True)
     p69._barrier(cpu_pg)
 
 
-# ==================== STAGE L3-v5.3: MACRO-FLOW-LORA + FULL V33 AUX (6,000 STEPS FROM V5.2) ====================
-def run_stage_l3_v53_macro(
+# ==================== STAGE L3-v5.2: MACRO-FLOW-LORA + FULL V33 AUX CRITERION (10,000 STEPS) ====================
+def run_stage_l3_v52_macro(
     args: argparse.Namespace,
     cfg: Dict[str, Any],
     rank: int,
@@ -943,29 +1226,37 @@ def run_stage_l3_v53_macro(
 
     p_cfg = cfg["paths"]
     use_kern = bool(device.type == "cuda" and torch.cuda.is_available())
-    l3_opt_cfg = dict(cfg.get("l3_macro_optim") or {})
-    l3_loss_cfg = dict(cfg.get("l3_macro_losses") or {})
     flow_rank_cfg = V51FlowDualLoRARankConfig.from_dict((cfg.get("model") or {}).get("flow_rank_config"))
-    v52_bundle_p = args.v52_warmstart_bundle or p_cfg["v52_autonomous_bundle"]
+    v51_bundle_p = args.v51_warmstart_bundle or p_cfg["v51_autonomous_bundle"]
 
-    def _build_cas() -> V51AutonomousEnergyFirstCascade:
-        cas = p71.build_v52_cascade_from_v52_energy_and_v51_bundle_warmstart(
-            healed_pes_ckpt_path=args.l1_healed_pes_ckpt,
-            v51_bundle_path=v52_bundle_p,
-            flow_rank_cfg=flow_rank_cfg,
-            use_kernel=use_kern,
-            device=device,
-        )
-        rebind_v51_flow_shared_ptrs(cas.pes_model, cas.macro_model, cas.micro_model, flow_rank_cfg.tap_layers)
-        cas.assert_energy_trunk_0ulp_intact()
-        return cas
-
-    student = _build_cas()
-    ema_cascade = _build_cas()
+    student = build_v52_cascade_from_v52_energy_and_v51_bundle_warmstart(
+        healed_pes_ckpt_path=args.l1_healed_pes_ckpt,
+        v51_bundle_path=v51_bundle_p,
+        flow_rank_cfg=flow_rank_cfg,
+        use_kernel=use_kern,
+        device=device,
+    )
+    ema_cascade = build_v52_cascade_from_v52_energy_and_v51_bundle_warmstart(
+        healed_pes_ckpt_path=args.l1_healed_pes_ckpt,
+        v51_bundle_path=v51_bundle_p,
+        flow_rank_cfg=flow_rank_cfg,
+        use_kernel=use_kern,
+        device=device,
+    )
     ema_cascade.eval()
     ema_cascade.requires_grad_(False)
 
-    # Frozen V3.6 Macro reference for velocity KD & Gate baseline (exact inline builder matching 71_train_v52)
+    student.pes_model.eval()
+    student.pes_model.requires_grad_(False)
+    student.micro_model.eval()
+    student.micro_model.requires_grad_(False)
+    student.micro_bridge.requires_grad_(False)
+    student.macro_model.train()
+    student.macro_model.requires_grad_(True)
+    if hasattr(student.macro_model, "atom_energies") and isinstance(student.macro_model.atom_energies, torch.Tensor):
+        student.macro_model.atom_energies.requires_grad_(False)
+
+    # Frozen V3.6 Macro reference for velocity KD & Gate baseline
     v27_b, v27_nt, o3_sp = extract_v27_base_trunk_tensors(
         v27_ckpt_path=p_cfg["base_trunk_checkpoint"],
         prophet_ckpt_path=p_cfg["prophet_checkpoint"],
@@ -995,47 +1286,46 @@ def run_stage_l3_v53_macro(
     v36_mac_ref.requires_grad_(False)
     relocate_oeq_buffers_to_device(v36_mac_ref, device)
 
-    student.pes_model.eval()
-    student.pes_model.requires_grad_(False)
-    student.micro_model.eval()
-    student.micro_model.requires_grad_(False)
-    student.micro_bridge.eval()
-    student.micro_bridge.requires_grad_(False)
-    student.macro_model.train()
-    student.macro_model.requires_grad_(True)
-    if hasattr(student.macro_model, "atom_energies") and isinstance(student.macro_model.atom_energies, torch.Tensor):
-        student.macro_model.atom_energies.requires_grad_(False)
-
-    total_steps = int(args.max_steps or int(l3_opt_cfg.get("max_steps", 6000)))
-    warmup_steps = min(int(l3_opt_cfg.get("warmup_steps", 150)), max(1, total_steps // 10))
-    cooldown_start = min(int(l3_opt_cfg.get("cooldown_start_step", int(0.65 * total_steps))), max(1, int(0.67 * total_steps)))
-    use_bf16 = bool(l3_opt_cfg.get("bf16", True) and device.type == "cuda" and torch.cuda.is_available())
-    ema_decay = float(l3_opt_cfg.get("ema_decay", 0.9965))
+    l3_opt_cfg = dict(cfg.get("l3_macro_optim") or {})
+    l3_loss_cfg = dict(cfg.get("l3_macro_losses") or {})
+    total_steps = int(args.max_steps or l3_opt_cfg.get("max_steps", 10000))
+    warmup_steps = min(int(l3_opt_cfg.get("warmup_steps", 200)), max(1, total_steps // 10))
+    cooldown_start = min(int(l3_opt_cfg.get("cooldown_start_step", int(0.65 * total_steps))), max(1, int(0.65 * total_steps)))
     min_lr_ratio = float(l3_opt_cfg.get("min_lr_ratio", 0.05))
-    swa_every = max(50, int(l3_opt_cfg.get("swa_every", 100)))
+    ema_decay = float(l3_opt_cfg.get("ema_decay", 0.9965))
+    use_bf16 = bool(l3_opt_cfg.get("bf16", True) and device.type == "cuda" and torch.cuda.is_available())
+    swa_every = max(1, int(l3_opt_cfg.get("swa_every", 100)))
 
-    enable_aux = bool(l3_loss_cfg.get("enable_macro_aux", True))
+    # Full V33SymBreakMacroAuxCriterion (REPA + Basin + Disp + Thermo 1st/2nd + Force-Zero, pre-warmed from V3.6!)
+    enable_aux = bool(l3_loss_cfg.get("enable_aux_criterion", True))
     aux_criterion: Optional[V33SymBreakMacroAuxCriterion] = None
-    aux_p: List[torch.nn.Parameter] = []
+    aux_p: List[nn.Parameter] = []
     if enable_aux:
         aux_criterion = V33SymBreakMacroAuxCriterion(
             ckpt_path=p_cfg["prophet_checkpoint"],
             use_kernel=use_kern,
-            repa_early_pair=tuple(l3_loss_cfg.get("macro_repa_early_pair", [2, 4])),
-            repa_late_pair=tuple(l3_loss_cfg.get("macro_repa_late_pair", [4, 8])),
-            thermo_subbatch_fraction=float(l3_loss_cfg.get("macro_thermo_subbatch_fraction", 0.45)),
-            thermo_2step_prob=float(l3_loss_cfg.get("macro_thermo_2step_prob", 0.70)),
-            unroll_2step_thermo_prob=float(l3_loss_cfg.get("macro_unroll_2step_thermo_prob", 0.25)),
-            w_repa=float(l3_loss_cfg.get("macro_w_repa", 0.12)),
-            w_basin=float(l3_loss_cfg.get("macro_w_basin", 0.04)),
-            w_disp=float(l3_loss_cfg.get("macro_w_disp", 0.04)),
-            w_thermo_1st=float(l3_loss_cfg.get("macro_w_thermo_1st", 0.55)),
-            w_thermo_2nd=float(l3_loss_cfg.get("macro_w_thermo_2nd", 0.12)),
-            w_force_zero_1st=float(l3_loss_cfg.get("macro_w_force_zero_1st", 1.20)),
-            deadzone_f=float(l3_loss_cfg.get("macro_deadzone_f", 0.004)),
-            deadzone_s_gpa=float(l3_loss_cfg.get("macro_deadzone_s_gpa", 0.04)),
-            deadzone_f_dft=float(l3_loss_cfg.get("macro_deadzone_f_dft", 0.008)),
-            deadzone_s_dft_gpa=float(l3_loss_cfg.get("macro_deadzone_s_dft_gpa", 0.15)),
+            student_irreps=str(student.pes_model.arch_metadata["hidden_irreps"]),
+            scalar_dim=int(student.pes_model.scalar_dim),
+            contrastive_layer=int(l3_loss_cfg.get("contrastive_layer", 3)),
+            repa_early_pair=tuple(l3_loss_cfg.get("repa_early_pair", [2, 4])),
+            repa_late_pair=tuple(l3_loss_cfg.get("repa_late_pair", [4, 8])),
+            thermo_subbatch_fraction=float(l3_loss_cfg.get("thermo_subbatch_fraction", 0.50)),
+            thermo_2step_prob=float(l3_loss_cfg.get("thermo_2step_prob", 0.70)),
+            unroll_2step_thermo_prob=float(l3_loss_cfg.get("unroll_2step_thermo_prob", 0.25)),
+            w_repa=float(l3_loss_cfg.get("w_repa", 0.15)),
+            w_basin=float(l3_loss_cfg.get("w_basin", 0.04)),
+            w_disp=float(l3_loss_cfg.get("w_disp", 0.02)),
+            w_thermo_1st=float(l3_loss_cfg.get("w_thermo_1st", 0.22)),
+            w_thermo_2nd=float(l3_loss_cfg.get("w_thermo_2nd", 0.03)),
+            w_force_zero_1st=float(l3_loss_cfg.get("w_force_zero_1st", 0.25)),
+            focal_beta_f=float(l3_loss_cfg.get("focal_beta_f", 3.0)),
+            unmask_dft_2nd_order=False,
+            deadzone_f=float(l3_loss_cfg.get("deadzone_f", 0.008)),
+            deadzone_s_gpa=float(l3_loss_cfg.get("deadzone_s_gpa", 0.10)),
+            deadzone_f_dft=float(l3_loss_cfg.get("deadzone_f_dft", 0.015)),
+            deadzone_s_dft_gpa=float(l3_loss_cfg.get("deadzone_s_dft_gpa", 0.25)),
+            max_force_clip_eV_A=float(l3_loss_cfg.get("max_force_clip_eV_A", 4.0)),
+            max_stress_clip_gpa=float(l3_loss_cfg.get("max_stress_clip_gpa", 18.0)),
             stage1_steps=0,
             stage2_steps=cooldown_start,
             stage3_steps=max(1, total_steps - cooldown_start),
@@ -1045,17 +1335,18 @@ def run_stage_l3_v53_macro(
             enable_disp=True,
             enable_thermo_1st=True,
             enable_thermo_2nd=True,
+            max_2nd_order_fraction=float(l3_loss_cfg.get("max_2nd_order_fraction", 0.25)),
             use_ddp_gather=(world_size > 1),
         ).to(device)
         if isinstance(mac_pay, dict) and isinstance(mac_pay.get("aux_criterion_state_dict"), Mapping):
-            clean_aux_sd = {
+            clean_aux_w = {
                 k: v for k, v in mac_pay["aux_criterion_state_dict"].items()
                 if ".tp." not in k and not k.startswith("_teacher_box.")
             }
-            aux_criterion.load_state_dict(clean_aux_sd, strict=False)
+            aux_criterion.load_state_dict(clean_aux_w, strict=False)
         relocate_oeq_buffers_to_device(aux_criterion, device)
         aux_p = [p for p in aux_criterion.parameters() if p.requires_grad and p.numel() > 0]
-    del mac_pay, v27_b, v27_nt, o3_sp
+    del mac_pay
 
     lora_params, head_params = [], []
     for k, p in student.macro_model.named_parameters():
@@ -1066,11 +1357,11 @@ def run_stage_l3_v53_macro(
         else:
             head_params.append(p)
     opt_groups = [
-        {"params": lora_params, "lr": float(l3_opt_cfg.get("lr_lora", 7.5e-5)), "weight_decay": 0.0},
-        {"params": head_params, "lr": float(l3_opt_cfg.get("lr_heads", 2.8e-5)), "weight_decay": 0.0},
+        {"params": lora_params, "lr": float(l3_opt_cfg.get("lr_lora", 1.0e-4)), "weight_decay": 0.0},
+        {"params": head_params, "lr": float(l3_opt_cfg.get("lr_heads", 3.5e-5)), "weight_decay": 0.0},
     ]
     if aux_p:
-        opt_groups.append({"params": aux_p, "lr": float(l3_opt_cfg.get("lr_aux", 2.8e-5)), "weight_decay": 0.0})
+        opt_groups.append({"params": aux_p, "lr": float(l3_opt_cfg.get("lr_aux", 3.5e-5)), "weight_decay": 0.0})
     all_trainable = lora_params + head_params + aux_p
     optimizer = torch.optim.AdamW(opt_groups, betas=(0.9, 0.95), eps=1e-8)
     scheduler = p69._make_lr_scheduler(optimizer, total_steps, warmup_steps, cooldown_start, min_factor=min_lr_ratio)
@@ -1079,17 +1370,16 @@ def run_stage_l3_v53_macro(
     if "l3_macro_data" in cfg and isinstance(cfg["l3_macro_data"], Mapping):
         cfg_l3["data"] = copy.deepcopy(dict(cfg["l3_macro_data"]))
 
-    seed = int(l3_opt_cfg.get("seed", 5303)) + rank * 1009
-    excl_ids_l3 = p71._collect_val_exclude_ids(Path(p_cfg["calib_dir"])) | p71._load_phonondb103_exclude_ids(
+    seed = 5203 + rank * 1009
+    excl_ids_l3 = _collect_val_exclude_ids(Path(p_cfg["calib_dir"])) | _load_phonondb103_exclude_ids(
         str(p_cfg.get("phonondb103_exclude_json", ""))
     )
-    train_loader, train_sampler, val_loader, _ = p71._build_v52_zero_leakage_dataloaders(
+    train_loader, train_sampler, val_loader, _ = _build_v52_zero_leakage_dataloaders(
         cfg=cfg_l3, exclude_ids=excl_ids_l3, rank=rank, world_size=world_size, device=device, seed=seed, no_val=args.no_val
     )
-
     flow_loss_fn = V33SymBreakMacroFlowLoss(
         lambda_coord=float(l3_loss_cfg.get("lambda_coord", 1.0)),
-        lambda_lattice=float(l3_loss_cfg.get("lambda_lattice", 9.0)),
+        lambda_lattice=float(l3_loss_cfg.get("lambda_lattice", 8.5)),
         huber_delta_x=float(l3_loss_cfg.get("huber_delta_x", 0.018)),
         huber_delta_l=float(l3_loss_cfg.get("huber_delta_l", 0.008)),
         gamma_tail_x=float(l3_loss_cfg.get("gamma_tail_x", 2.5)),
@@ -1125,8 +1415,8 @@ def run_stage_l3_v53_macro(
         aux_e_weight=float(l3_loss_cfg.get("aux_e_weight", 0.02)),
     ).to(device)
 
-    w_kd_start = float(l3_loss_cfg.get("w_vel_kd_start", 2.5))
-    w_kd_end = float(l3_loss_cfg.get("w_vel_kd_end", 0.4))
+    w_kd_start = float(l3_loss_cfg.get("w_vel_kd_start", 3.0))
+    w_kd_end = float(l3_loss_cfg.get("w_vel_kd_end", 0.5))
     kd_huber = float(l3_loss_cfg.get("vel_kd_huber_delta", 0.015))
     kd_strain_scale = float(l3_loss_cfg.get("vel_kd_strain_scale", 10.0))
     idemp_prob_val = float(l3_loss_cfg.get("idemp_prob", 0.10))
@@ -1167,9 +1457,11 @@ def run_stage_l3_v53_macro(
             swa_full_sum_cpu = {
                 k: v.detach().cpu().float() * float(swa_n_models)
                 for k, v in swa_macro_model.state_dict().items()
-                if ".tp." not in k and ".parametrizations." not in k
+                if ".tp." not in k
+                and ".parametrizations." not in k
                 and not k.endswith(("species_cov_radii", ".w_base", ".u_base", ".v_base", ".output_mask", "atom_energies"))
-                and v.numel() > 0 and torch.is_floating_point(v)
+                and v.numel() > 0
+                and torch.is_floating_point(v)
             }
         optimizer.load_state_dict(rck["optimizer_state_dict"])
         scheduler.load_state_dict(rck["scheduler_state_dict"])
@@ -1215,8 +1507,8 @@ def run_stage_l3_v53_macro(
                 mf.write(json.dumps({"step": 0, "v36_ref_k2_rmsd_A": v36_ref_k2_rmsd, **v0}) + "\n")
             _save_l3_ck(out_dir / "best.pt", 0)
         print(
-            f"  >> [L3-v5.3 Init @ Step 0] V5.3_K2_RMSD={step0_k2_rmsd:.5f} A vs V3.6_Ref={v36_ref_k2_rmsd:.5f} A "
-            f"| Params={student.param_summary['total_unique_cascade_params']:,} (< {V50_EXACT_TEACHER_PARAM_CEILING:,}) | bf16={use_bf16}",
+            f"  >> [L3-v5.2 Init @ Step 0] V5.2_K2_RMSD={step0_k2_rmsd:.5f} A vs V3.6_Ref={v36_ref_k2_rmsd:.5f} A "
+            f"| Params={student.param_summary['total_unique_cascade_params']:,} | Aux={enable_aux} | bf16={use_bf16}",
             flush=True,
         )
     p69._barrier(cpu_pg)
@@ -1255,8 +1547,13 @@ def run_stage_l3_v53_macro(
             bg = t41.move_batch_to_device(next(b_it), device)
             bp = flow_loss_fn.prepare_flow_batch(bg, apply_tube_noise=True, inject_idemp=False)
             bp = t41.inject_prophet_only_idemp_and_v32_reflow(
-                bp, reflow_relaxer=None, reflow_fraction=0.0, inject_idemp=True,
-                idemp_prob=idemp_prob_val, idemp_force_sigma_eV_A=idemp_f_sig, idemp_stress_sigma_gpa=idemp_s_sig,
+                bp,
+                reflow_relaxer=None,
+                reflow_fraction=0.0,
+                inject_idemp=True,
+                idemp_prob=idemp_prob_val,
+                idemp_force_sigma_eV_A=idemp_f_sig,
+                idemp_stress_sigma_gpa=idemp_s_sig,
             )
             with torch.no_grad():
                 B_c = int(bp["cell_t"].shape[0])
@@ -1265,15 +1562,27 @@ def run_stage_l3_v53_macro(
                 d_hint = compute_cartesian_chord(bp["frac_t"], ft_s, bp["cell_t"], batch=bp["batch"], num_graphs=B_c).float()
                 s_hint = right_log_metric_strain(bp["cell_t"], ct_s).float()
 
+            # Disjoint Pass 1: Flow + V3.6 Velocity KD + REPA/Basin/Disp
             with amp_ctx:
                 m_out = student.macro_model(
-                    species=bp["species"], frac_coords=bp["frac_t"], cell=bp["cell_t"], batch=bp["batch"], lam=bp["lam"],
-                    return_hidden=(aux_criterion is not None), target_disp_hint=d_hint, target_strain_hint=s_hint,
+                    species=bp["species"],
+                    frac_coords=bp["frac_t"],
+                    cell=bp["cell_t"],
+                    batch=bp["batch"],
+                    lam=bp["lam"],
+                    return_hidden=(aux_criterion is not None),
+                    target_disp_hint=d_hint,
+                    target_strain_hint=s_hint,
                 )
-                f_res = flow_loss_fn(m_out, bp, ema_model=ema_cascade.macro_model, model=student.macro_model, stage=2, prepare_if_needed=False)
+                f_res = flow_loss_fn(
+                    m_out, bp, ema_model=ema_cascade.macro_model, model=student.macro_model, stage=2, prepare_if_needed=False
+                )
                 l_kd = t51.compute_v36_macro_velocity_kd_loss(
-                    student_out=m_out, batch_prep=bp, v36_macro_teacher=v36_mac_ref,
-                    huber_delta=kd_huber, strain_scale=kd_strain_scale,
+                    student_out=m_out,
+                    batch_prep=bp,
+                    v36_macro_teacher=v36_mac_ref,
+                    huber_delta=kd_huber,
+                    strain_scale=kd_strain_scale,
                 )
                 if aux_criterion is not None:
                     saved_t1, saved_t2 = aux_criterion.enable_thermo_1st, aux_criterion.enable_thermo_2nd
@@ -1287,18 +1596,21 @@ def run_stage_l3_v53_macro(
                     l_rep = f_res["loss"] * 0.0
                 loss_p1 = f_res["loss"] + w_kd * l_kd + l_rep
             if not torch.isfinite(loss_p1):
-                raise RuntimeError(f"[L3-v5.3] Non-finite loss_p1={loss_p1.item()} at step {global_step}")
+                raise RuntimeError(f"[L3-v5.2] Non-finite loss_p1={loss_p1.item()} at step {global_step}")
             (loss_p1 * inv_accum).backward()
             l_fl_v += float(f_res["loss"].detach().item()) * inv_accum
             l_kd_v += float(l_kd.detach().item()) * inv_accum
             l_rep_v += float(l_rep.detach().item()) * inv_accum
             del m_out, f_res, l_kd, l_rep, loss_p1
 
+            # Disjoint Pass 2: Macro Thermo 1st+2nd + Force-Zero
             if aux_criterion is not None:
                 with amp_ctx:
-                    l_th, _ = aux_criterion.forward_thermo_subbatch(student=student.macro_model, batch_dict=bp, step=global_step)
+                    l_th, _ = aux_criterion.forward_thermo_subbatch(
+                        student=student.macro_model, batch_dict=bp, step=global_step
+                    )
                 if not torch.isfinite(l_th):
-                    raise RuntimeError(f"[L3-v5.3] Non-finite loss_thermo={l_th.item()} at step {global_step}")
+                    raise RuntimeError(f"[L3-v5.2] Non-finite loss_thermo={l_th.item()} at step {global_step}")
                 if l_th.requires_grad:
                     (l_th * inv_accum).backward()
                 l_th_v += float(l_th.detach().item()) * inv_accum
@@ -1318,9 +1630,13 @@ def run_stage_l3_v53_macro(
             (global_step - cooldown_start) % swa_every == 0 or global_step == total_steps
         ):
             swa_n_models = p69._update_v51_macro_operator_swa(
-                swa_model=swa_macro_model, source_model=ema_cascade.macro_model, pes_model=ema_cascade.pes_model,
-                tap_layers=flow_rank_cfg.tap_layers, swa_n=swa_n_models,
-                swa_dw_sum_cpu=swa_dw_sum_cpu, swa_full_sum_cpu=swa_full_sum_cpu,
+                swa_model=swa_macro_model,
+                source_model=ema_cascade.macro_model,
+                pes_model=ema_cascade.pes_model,
+                tap_layers=flow_rank_cfg.tap_layers,
+                swa_n=swa_n_models,
+                swa_dw_sum_cpu=swa_dw_sum_cpu,
+                swa_full_sum_cpu=swa_full_sum_cpu,
             )
 
         if is_root and (global_step == 1 or global_step % log_every == 0):
@@ -1330,7 +1646,7 @@ def run_stage_l3_v53_macro(
                 torch.cuda.reset_peak_memory_stats(device)
             cur_lr = float(optimizer.param_groups[0]["lr"])
             print(
-                f"[V5.3 L3-Macro Step {global_step:5d}/{total_steps}] "
+                f"[V5.2 L3-Macro Step {global_step:5d}/{total_steps}] "
                 f"fl={l_fl_v:.3f} rep={l_rep_v:.3f} th={l_th_v:.3f} kd={l_kd_v:.4f}(w={w_kd:.2f}) | "
                 f"lr={cur_lr:.2e} | grad={gnorm:.3f} | {dt_ms:.1f}ms | VRAM={vram_gb:.2f}GB",
                 flush=True,
@@ -1351,7 +1667,7 @@ def run_stage_l3_v53_macro(
                     _save_l3_ck(out_dir / "best.pt", global_step)
                     _save_l3_ck(out_dir / "latest.pt", global_step)
             print(
-                f"  >> [L3-v5.3 Val @ Step {global_step}] K2_RMSD={cur_k2:.5f} A (best={best_k2_rmsd:.5f}, V3.6_Ref={v36_ref_k2_rmsd:.5f})",
+                f"  >> [L3-v5.2 Val @ Step {global_step}] K2_RMSD={cur_k2:.5f} A (best={best_k2_rmsd:.5f}, V3.6_Ref={v36_ref_k2_rmsd:.5f})",
                 flush=True,
             )
         p69._barrier(cpu_pg)
@@ -1380,7 +1696,9 @@ def run_stage_l3_v53_macro(
         if val_loader is not None and l3_cands:
             for nm, m_sd, st_i in l3_cands:
                 ema_cascade.macro_model.load_state_dict(m_sd, strict=False)
-                rebind_v51_flow_shared_ptrs(ema_cascade.pes_model, ema_cascade.macro_model, ema_cascade.micro_model, flow_rank_cfg.tap_layers)
+                rebind_v51_flow_shared_ptrs(
+                    ema_cascade.pes_model, ema_cascade.macro_model, ema_cascade.micro_model, flow_rank_cfg.tap_layers
+                )
                 vm_c = t41.evaluate_macro_k2_validation(ema_cascade.macro_model, val_loader, device=device, val_seed=5000)
                 scored_l3.append({"name": nm, "step": st_i, **vm_c})
                 sd_by_nm[nm] = m_sd
@@ -1392,13 +1710,15 @@ def run_stage_l3_v53_macro(
             win_name, win_step, win_k2, win_sd = "best_ema", int(b_ck["step"]), float(b_ck["best_k2_rmsd"]), b_ck["ema_macro_sd"]
 
         ema_cascade.macro_model.load_state_dict(win_sd, strict=False)
-        rebind_v51_flow_shared_ptrs(ema_cascade.pes_model, ema_cascade.macro_model, ema_cascade.micro_model, flow_rank_cfg.tap_layers)
+        rebind_v51_flow_shared_ptrs(
+            ema_cascade.pes_model, ema_cascade.macro_model, ema_cascade.micro_model, flow_rank_cfg.tap_layers
+        )
         sha_after = ema_cascade.assert_energy_trunk_0ulp_intact()
         l3_ckpt = out_dir / "l3_healed_macro_cascade.pt"
         p69._atomic_save_pt(
             l3_ckpt,
             {
-                "stage": "L3_v53_healed_macro_on_frozen_10l_energy",
+                "stage": "L3_v52_healed_macro_on_frozen_10l_energy",
                 "winner_name": win_name,
                 "step": int(win_step),
                 "best_k2_rmsd": float(win_k2),
@@ -1409,13 +1729,13 @@ def run_stage_l3_v53_macro(
                 "l1_healed_pes_ckpt": str(args.l1_healed_pes_ckpt),
             },
         )
-        max_g3 = float(l3_opt_cfg.get("gate_max_k2_rmsd_A", 0.0568))
-        passed_g3 = float(win_k2) <= max_g3
-        passed_nonreg_g3 = float(win_k2) <= 0.0578
+        max_g3 = float(l3_opt_cfg.get("gate_max_k2_rmsd_A", 0.0575))
+        passed_g3 = float(win_k2) < max_g3
+        passed_nonreg_g3 = float(win_k2) <= 0.0590
         g3_doc = {
-            "layer_stage": "L3_v53_Macro_Flow_LoRA_Heal",
-            "passed_gate_g3_v53": bool(passed_g3),
-            "passed_non_regression_g3_vs_v52": bool(passed_nonreg_g3),
+            "layer_stage": "L3_v52_Macro_Flow_LoRA_Heal",
+            "passed_gate_g3_v52": bool(passed_g3),
+            "passed_non_regression_g3_vs_v51": bool(passed_nonreg_g3),
             "gate_threshold_A": max_g3,
             "winner_name": win_name,
             "winner_step": int(win_step),
@@ -1428,50 +1748,12 @@ def run_stage_l3_v53_macro(
             "param_summary": ema_cascade.param_summary,
         }
         p69._atomic_write_json(out_dir / "l3_gate_summary.json", g3_doc)
-        print(f"[L3-v5.3 Gate G3-v53 Summary] {json.dumps(g3_doc)}", flush=True)
+        print(f"[L3-v5.2 Gate G3-v52 Summary] {json.dumps(g3_doc)}", flush=True)
     p69._barrier(cpu_pg)
 
 
-# ==================== STAGE L4-v5.3: BOOST-V53 RIEMANNIAN MICRO K=3 UNROLL + K2/K3 TOURNAMENT ====================
-@torch.no_grad()
-def _measure_val2000_residual_fs(
-    cascade: V51AutonomousEnergyFirstCascade,
-    val_loader: Any,
-    device: torch.device,
-) -> Tuple[float, float]:
-    """Measures median terminal student `fmax (eV/A)` and `smax (GPa)` on `val_loader` (`0` teacher calls!)."""
-    cascade.eval()
-    ds_root = getattr(val_loader, "dataset", None)
-    if ds_root is not None:
-        for idx_d, sub in enumerate([ds_root] + list(getattr(ds_root, "datasets", []))):
-            if hasattr(sub, "_rng"):
-                sub._rng = np.random.default_rng(5000 + 1009 * idx_d)
-            if hasattr(sub, "_rng_pid"):
-                sub._rng_pid = os.getpid()
-    fmax_all, smax_all = [], []
-    for raw_b in val_loader:
-        bg = t21.move_batch_to_device(raw_b, device)
-        sp, bt = bg["species"], bg["batch"]
-        f0 = bg["frac_0"] if "frac_0" in bg else bg["frac_t"]
-        c0 = bg["cell_0"] if "cell_0" in bg else bg["cell_t"]
-        B = int(c0.shape[0])
-        rel = cascade.relax_and_readout_batch(sp, f0, c0, bt)
-        f_t = rel.get("pred_forces_terminal")
-        s_t = rel.get("pred_stress_terminal")
-        if isinstance(f_t, torch.Tensor):
-            fn = torch.linalg.norm(f_t.float(), dim=-1)
-            fm = torch.zeros((B,), dtype=torch.float32, device=device)
-            fm.scatter_reduce_(0, bt.long(), fn, reduce="amax", include_self=True)
-            fmax_all.extend(float(x) for x in fm.cpu().numpy())
-        if isinstance(s_t, torch.Tensor):
-            sm = s_t.float().abs().amax(dim=(-2, -1)) * float(EV_PER_A3_TO_GPA)
-            smax_all.extend(float(x) for x in sm.cpu().numpy())
-    f_med = float(np.median(fmax_all)) if fmax_all else 0.0
-    s_med = float(np.median(smax_all)) if smax_all else 0.0
-    return round(f_med, 5), round(s_med, 4)
-
-
-def run_stage_l4_v53_micro_k3(
+# ==================== STAGE L4-v5.2: RIEMANNIAN MICRO + VAULT EXPORT (10,000 STEPS) ====================
+def run_stage_l4_v52_micro(
     args: argparse.Namespace,
     cfg: Dict[str, Any],
     rank: int,
@@ -1488,16 +1770,16 @@ def run_stage_l4_v53_micro_k3(
     l_cfg = cfg["losses"]
     o_cfg = dict(cfg.get("optim") or {})
     use_kern = bool(device.type == "cuda" and torch.cuda.is_available())
-    v52_bundle_p = args.v52_warmstart_bundle or p_cfg["v52_autonomous_bundle"]
+    v51_bundle_p = args.v51_warmstart_bundle or p_cfg["v51_autonomous_bundle"]
 
     l3_ck = torch.load(args.l3_macro_ckpt, map_location="cpu", weights_only=False)
     flow_rank_cfg = V51FlowDualLoRARankConfig.from_dict(l3_ck.get("flow_rank_config"))
     l1_ckpt_path = args.l1_healed_pes_ckpt or l3_ck["l1_healed_pes_ckpt"]
 
     def _build_cas() -> V51AutonomousEnergyFirstCascade:
-        cas = p71.build_v52_cascade_from_v52_energy_and_v51_bundle_warmstart(
+        cas = build_v52_cascade_from_v52_energy_and_v51_bundle_warmstart(
             healed_pes_ckpt_path=l1_ckpt_path,
-            v51_bundle_path=v52_bundle_p,
+            v51_bundle_path=v51_bundle_p,
             flow_rank_cfg=flow_rank_cfg,
             healed_macro_sd=l3_ck["ema_macro_sd"],
             use_kernel=use_kern,
@@ -1576,17 +1858,17 @@ def run_stage_l4_v53_micro_k3(
         w_repa=float(l_cfg.get("w_repa", 0.10)),
         w_basin=float(l_cfg.get("w_basin", 0.03)),
         w_disp=float(l_cfg.get("w_disp", 0.0)),
-        w_force_distill=float(l_cfg.get("w_force_distill", 0.32)),
-        w_stress_distill=float(l_cfg.get("w_stress_distill", 0.10)),
+        w_force_distill=float(l_cfg.get("w_force_distill", 0.30)),
+        w_stress_distill=float(l_cfg.get("w_stress_distill", 0.06)),
         w_thermo_1st=float(l_cfg.get("w_thermo_1st", 1.25)),
         w_thermo_2nd=float(l_cfg.get("w_thermo_2nd", 0.25)),
         w_force_zero_1st=float(l_cfg.get("w_force_zero_1st", 3.80)),
         focal_beta_f=float(l_cfg.get("focal_beta_f", 3.5)),
         unmask_dft_2nd_order=bool(l_cfg.get("unmask_dft_2nd_order", True)),
-        deadzone_f=float(l_cfg.get("deadzone_f", 0.003)),
-        deadzone_s_gpa=float(l_cfg.get("deadzone_s_gpa", 0.03)),
+        deadzone_f=float(l_cfg.get("deadzone_f", 0.004)),
+        deadzone_s_gpa=float(l_cfg.get("deadzone_s_gpa", 0.04)),
         deadzone_f_dft=float(l_cfg.get("deadzone_f_dft", 0.008)),
-        deadzone_s_dft_gpa=float(l_cfg.get("deadzone_s_dft_gpa", 0.12)),
+        deadzone_s_dft_gpa=float(l_cfg.get("deadzone_s_dft_gpa", 0.15)),
         distill_deadzone_f_dft=float(l_cfg.get("distill_deadzone_f_dft", 0.0)),
         distill_deadzone_s_dft_gpa=float(l_cfg.get("distill_deadzone_s_dft_gpa", 0.0)),
         distill_focal_beta_f=float(l_cfg.get("distill_focal_beta_f", 2.0)),
@@ -1632,29 +1914,22 @@ def run_stage_l4_v53_micro_k3(
     aux_p = [p for p in aux_criterion.parameters() if p.requires_grad and p.numel() > 0]
 
     opt_groups = [
-        {"params": mic_lora_p, "lr": float(o_cfg.get("lr_lora", 4.5e-5)), "weight_decay": 0.0},
-        {"params": mic_head_p, "lr": float(o_cfg.get("lr_heads", 3.0e-5)), "weight_decay": 0.0},
+        {"params": mic_lora_p, "lr": float(o_cfg.get("lr_lora", 5.0e-5)), "weight_decay": 0.0},
+        {"params": mic_head_p, "lr": float(o_cfg.get("lr_heads", 3.5e-5)), "weight_decay": 0.0},
     ]
     if aux_p:
-        opt_groups.append({"params": aux_p, "lr": float(o_cfg.get("lr_aux", 2.2e-5)), "weight_decay": 0.0})
+        opt_groups.append({"params": aux_p, "lr": float(o_cfg.get("lr_aux", 2.5e-5)), "weight_decay": 0.0})
     all_trainable = mic_lora_p + mic_head_p + aux_p
     optimizer = torch.optim.AdamW(opt_groups, betas=(0.9, 0.98), eps=1e-8)
     scheduler = p69._make_lr_scheduler(optimizer, total_steps, warmup_steps, cooldown_start, min_factor=min_lr_ratio)
 
-    seed = int(o_cfg.get("seed", 5304)) + rank * 1009
-    excl_ids_l4 = p71._collect_val_exclude_ids(Path(p_cfg["calib_dir"])) | p71._load_phonondb103_exclude_ids(
+    seed = 5204 + rank * 1009
+    excl_ids_l4 = _collect_val_exclude_ids(Path(p_cfg["calib_dir"])) | _load_phonondb103_exclude_ids(
         str(p_cfg.get("phonondb103_exclude_json", ""))
     )
-    train_loader, train_sampler, val_loader, _ = p71._build_v52_zero_leakage_dataloaders(
+    train_loader, train_sampler, val_loader, _ = _build_v52_zero_leakage_dataloaders(
         cfg=cfg, exclude_ids=excl_ids_l4, rank=rank, world_size=world_size, device=device, seed=seed, no_val=args.no_val
     )
-
-    enable_k3 = bool(l_cfg.get("enable_k3_terminal_unroll", True))
-    k3_sub_frac = float(l_cfg.get("k3_subbatch_fraction", 0.50))
-    k3_s2_w = float(l_cfg.get("k3_step2_weight", 0.35))
-    k3_s3_w = float(l_cfg.get("k3_step3_weight", 0.70))
-    k3_lat_w = float(l_cfg.get("k3_lattice_weight", 14.0))
-    k3_th_w = float(l_cfg.get("k3_thermo_weight", 0.55))
 
     start_step = 0
     best_sel = float("-inf")
@@ -1677,9 +1952,11 @@ def run_stage_l4_v53_micro_k3(
             swa_full_sum_cpu = {
                 k: v.detach().cpu().float() * float(swa_n_models)
                 for k, v in swa_micro_model.state_dict().items()
-                if ".tp." not in k and ".parametrizations." not in k
+                if ".tp." not in k
+                and ".parametrizations." not in k
                 and not k.endswith(("species_cov_radii", ".w_base", ".u_base", ".v_base", ".output_mask", "atom_energies"))
-                and v.numel() > 0 and torch.is_floating_point(v)
+                and v.numel() > 0
+                and torch.is_floating_point(v)
             }
         optimizer.load_state_dict(rck["optimizer_state_dict"])
         scheduler.load_state_dict(rck["scheduler_state_dict"])
@@ -1715,25 +1992,18 @@ def run_stage_l4_v53_micro_k3(
         if not args.no_save:
             _save_micro_ck(out_dir / "step_000000.pt", 0)
         if val_loader is not None and pes_clean_ref is not None and val_sidecar is not None:
-            ema_cascade.micro_steps = 2
-            v0_k2 = p69.evaluate_v51_cascade_val2000(
+            v0 = p69.evaluate_v51_cascade_val2000(
                 ema_cascade, pes_clean_ref, val_loader, val_sidecar, val_pairs_path, device, include_moyo=False
             )
-            ema_cascade.micro_steps = 3
-            v0_k3 = p69.evaluate_v51_cascade_val2000(
-                ema_cascade, pes_clean_ref, val_loader, val_sidecar, val_pairs_path, device, include_moyo=False
-            )
-            ema_cascade.micro_steps = 2
-            best_sel = max(_score_k_comparable(v0_k2), _score_k_comparable(v0_k3))
+            best_sel = float(v0["val_sel_v51_dual"])
             if not args.no_save:
                 with open(metrics_jsonl, "a", encoding="utf-8") as mf:
-                    mf.write(json.dumps({"step": 0, "k2": v0_k2, "k3": v0_k3, "best_sel": best_sel}) + "\n")
+                    mf.write(json.dumps({"step": 0, **v0}) + "\n")
                 _save_micro_ck(out_dir / "best.pt", 0)
             print(
-                f"  >> [L4-v5.3 Init @ Step 0] K2_RMSD={v0_k2['val_rmsd_dft_mean_A']:.5f} (SelK={_score_k_comparable(v0_k2):.5f}) | "
-                f"K3_RMSD={v0_k3['val_rmsd_dft_mean_A']:.5f} (SelK={_score_k_comparable(v0_k3):.5f}) | "
-                f"E_Rel={v0_k2['val_e_mae_vs_teacher_relaxed_meV']:.3f} meV | "
-                f"TotalParams={student.param_summary['total_unique_cascade_params']:,} (< {V50_EXACT_TEACHER_PARAM_CEILING:,})",
+                f"  >> [L4-v5.2 Init @ Step 0] RMSD={v0['val_rmsd_dft_mean_A']:.5f} A | "
+                f"E_Rel={v0['val_e_mae_vs_teacher_relaxed_meV']:.3f} meV | Sel={best_sel:.5f} | "
+                f"TotalParams={student.param_summary['total_unique_cascade_params']:,}",
                 flush=True,
             )
     p69._barrier(cpu_pg)
@@ -1767,17 +2037,19 @@ def run_stage_l4_v53_micro_k3(
     while global_step < total_steps:
         t_s0 = time.perf_counter()
         optimizer.zero_grad(set_to_none=True)
-        fl_v, rep_v, fs_v, fcos_v, th_v, k3_v, rmsd_v = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+        fl_v, rep_v, fs_v, fcos_v, th_v, rmsd_v = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 
         for _ in range(grad_accum):
             bg = t21.move_batch_to_device(next(b_it), device)
             with torch.no_grad(), parametrize.cached():
                 micro_b = flow_loss_fn.prepare_micro_batch(bg, macro_model=macro_proxy, macro_steps=student.macro_steps)
 
-            # Pass 1: Proven V4.1-P3 2-step Riemannian Flow + REPA/Step2-REPA/Basin + Force/Stress Distill
             with amp_ctx:
                 f_res = flow_loss_fn(
-                    micro_student=micro_proxy, micro_batch=micro_b, stage=2, return_hidden_step1=need_hidden_s1,
+                    micro_student=micro_proxy,
+                    micro_batch=micro_b,
+                    stage=2,
+                    return_hidden_step1=need_hidden_s1,
                 )
                 loss_flow = f_res["loss"]
                 out_s1, out_s2 = f_res["out_s1"], f_res["out_s2"]
@@ -1789,19 +2061,29 @@ def run_stage_l4_v53_micro_k3(
                 aux_criterion.enable_thermo_2nd = False
                 try:
                     loss_rep, _ = aux_criterion(
-                        model_out=out_s1, batch_dict=micro_b, step=global_step, skip_thermo=True,
-                        model_out_step2=out_s2, f_mid=f_mid, c_mid=c_mid,
+                        model_out=out_s1,
+                        batch_dict=micro_b,
+                        step=global_step,
+                        skip_thermo=True,
+                        model_out_step2=out_s2,
+                        f_mid=f_mid,
+                        c_mid=c_mid,
                     )
                 finally:
                     aux_criterion.enable_thermo_1st, aux_criterion.enable_thermo_2nd = saved_t1, saved_t2
 
                 loss_fs, fs_m = aux_criterion.forward_force_stress_distill(
-                    out_s1=out_s1, out_s2=out_s2, micro_batch=micro_b, f_mid=f_mid, c_mid=c_mid, step=global_step,
+                    out_s1=out_s1,
+                    out_s2=out_s2,
+                    micro_batch=micro_b,
+                    f_mid=f_mid,
+                    c_mid=c_mid,
+                    step=global_step,
                 )
                 loss_pass1 = loss_flow + loss_rep + loss_fs
 
             if not torch.isfinite(loss_pass1):
-                raise RuntimeError(f"[L4-v5.3] Non-finite loss_pass1={loss_pass1.item()} at step {global_step}")
+                raise RuntimeError(f"[L4-v5.2] Non-finite loss_pass1={loss_pass1.item()} at step {global_step}")
 
             f_mid_d, c_mid_d = f_mid.detach(), c_mid.detach()
             sec_d = (
@@ -1817,124 +2099,21 @@ def run_stage_l4_v53_micro_k3(
             (loss_pass1 * inv_accum).backward()
             del out_s1, out_s2, f_mid, c_mid, raw_sec, f_res, loss_flow, loss_rep, loss_fs, loss_pass1
 
-            # Pass 2: K=2 Terminal Thermo 1st+2nd (`F -> 0, σ -> 0`)
             with amp_ctx:
                 l_th, _ = aux_criterion.forward_terminal_thermo_subbatch(
-                    micro_student=micro_proxy, micro_batch=micro_b, f_mid=f_mid_d, c_mid=c_mid_d,
-                    step=global_step, secant_state=sec_d,
+                    micro_student=micro_proxy,
+                    micro_batch=micro_b,
+                    f_mid=f_mid_d,
+                    c_mid=c_mid_d,
+                    step=global_step,
+                    secant_state=sec_d,
                 )
             if not torch.isfinite(l_th):
-                raise RuntimeError(f"[L4-v5.3] Non-finite loss_thermo={l_th.item()} at step {global_step}")
+                raise RuntimeError(f"[L4-v5.2] Non-finite loss_thermo={l_th.item()} at step {global_step}")
             if l_th.requires_grad:
                 (l_th * inv_accum).backward()
             th_v += float(l_th.detach().item()) * inv_accum
             del l_th, f_mid_d, c_mid_d, sec_d
-
-            # Pass 3: Disjoint Pure-Flow `K_micro = 3` Unrolled Terminal Polish (`lam = 1/3 -> 1/2 -> 1.0`, `0` FIRE!)
-            if enable_k3:
-                sub_b = _slice_micro_subbatch(micro_b, sub_frac=k3_sub_frac, device=device)
-                sp_k = sub_b["species"]
-                bt_k = sub_b["batch"]
-                f1_k, c1_k = sub_b["frac_1"], sub_b["cell_1"]
-                B_k = int(c1_k.shape[0])
-                lam_13 = torch.full((B_k,), 1.0 / 3.0, dtype=torch.float32, device=device)
-                lam_12 = torch.full((B_k,), 0.5, dtype=torch.float32, device=device)
-                lam_10 = torch.ones((B_k,), dtype=torch.float32, device=device)
-
-                with torch.no_grad(), amp_ctx:
-                    o_k1 = micro_proxy(
-                        species=sp_k, frac_coords=sub_b["frac_t"], cell=sub_b["cell_t"], batch=bt_k,
-                        lam=lam_13, return_hidden=False, secant_state=None,
-                    )
-                    f_k1 = o_k1["frac_next"].detach()
-                    c_k1 = o_k1["cell_next"].detach()
-                    sec_k1 = (
-                        {k: (v.detach() if isinstance(v, torch.Tensor) else v) for k, v in o_k1["secant_state"].items()}
-                        if isinstance(o_k1.get("secant_state"), dict)
-                        else None
-                    )
-                    del o_k1
-
-                # Per-graph DFT vs Prophet chord deadzones (prevents raw-PBE vs 10L-PES stress tug-of-war!)
-                dft_sp_k = sub_b.get("is_dft_spliced", None)
-                stat_iv_k = sub_b.get("is_static_inverse", None)
-                is_dft_k = torch.zeros((B_k,), dtype=torch.bool, device=device)
-                if isinstance(dft_sp_k, torch.Tensor):
-                    is_dft_k = is_dft_k | dft_sp_k.to(device=device, dtype=torch.bool)
-                if isinstance(stat_iv_k, torch.Tensor):
-                    is_dft_k = is_dft_k | stat_iv_k.to(device=device, dtype=torch.bool)
-                dft_dz_x = float(l_cfg.get("dft_chord_deadzone_x", 0.016))
-                dft_dz_l = float(l_cfg.get("dft_chord_deadzone_l", 0.006))
-                pr_dz_x = float(l_cfg.get("prophet_chord_deadzone_x", 0.0005))
-                pr_dz_l = float(l_cfg.get("prophet_chord_deadzone_l", 0.0002))
-                dz_x_n = torch.where(is_dft_k, torch.full((B_k,), dft_dz_x, device=device), torch.full((B_k,), pr_dz_x, device=device)).index_select(0, bt_k.long())
-                dz_l_g = torch.where(is_dft_k, torch.full((B_k,), dft_dz_l, device=device), torch.full((B_k,), pr_dz_l, device=device))
-
-                with amp_ctx:
-                    o_k2 = micro_proxy(
-                        species=sp_k, frac_coords=f_k1, cell=c_k1, batch=bt_k,
-                        lam=lam_12, return_hidden=False, secant_state=sec_k1,
-                    )
-                    f_k2_det = o_k2["frac_next"].detach()
-                    c_k2_det = o_k2["cell_next"].detach()
-                    sec_k2_det = (
-                        {k: (v.detach() if isinstance(v, torch.Tensor) else v) for k, v in o_k2["secant_state"].items()}
-                        if isinstance(o_k2.get("secant_state"), dict)
-                        else None
-                    )
-                    o_k3 = micro_proxy(
-                        species=sp_k, frac_coords=f_k2_det, cell=c_k2_det, batch=bt_k,
-                        lam=lam_10, return_hidden=False, secant_state=sec_k2_det,
-                    )
-
-                # Supervise tangent velocities `(w_cart, w_strain)` directly in FP32 (ZERO `exp -> log` `eigh` `0/0` NaN!)
-                with torch.amp.autocast("cuda", enabled=False):
-                    with torch.no_grad():
-                        d_tgt_2 = 0.5 * compute_cartesian_chord(f_k1, f1_k, c_k1, batch=bt_k, num_graphs=B_k).float()
-                        s_tgt_2 = 0.5 * right_log_metric_strain(c_k1, c1_k).float()
-                        d_tgt_3 = compute_cartesian_chord(f_k2_det, f1_k, c_k2_det, batch=bt_k, num_graphs=B_k).float()
-                        s_tgt_3 = right_log_metric_strain(c_k2_det, c1_k).float()
-
-                    err_x_2 = _radial_deadzone_vec(0.5 * _zero_com_vec(o_k2["w_cart"].float(), bt_k, B_k) - d_tgt_2, 0.5 * dz_x_n)
-                    err_l_2 = _radial_deadzone_mat(0.5 * o_k2["w_strain"].float() - s_tgt_2, 0.5 * dz_l_g)
-                    l_k3_s2 = (
-                        F.smooth_l1_loss(err_x_2, torch.zeros_like(err_x_2), beta=0.010)
-                        + k3_lat_w * F.smooth_l1_loss(err_l_2, torch.zeros_like(err_l_2), beta=0.004)
-                    )
-
-                    err_x_3 = _radial_deadzone_vec(_zero_com_vec(o_k3["w_cart"].float(), bt_k, B_k) - d_tgt_3, dz_x_n)
-                    err_l_3 = _radial_deadzone_mat(o_k3["w_strain"].float() - s_tgt_3, dz_l_g)
-                    l_k3_s3 = (
-                        F.smooth_l1_loss(err_x_3, torch.zeros_like(err_x_3), beta=0.008)
-                        + k3_lat_w * F.smooth_l1_loss(err_l_3, torch.zeros_like(err_l_3), beta=0.003)
-                    )
-                    loss_k3_geom = k3_s2_w * l_k3_s2 + k3_s3_w * l_k3_s3
-
-                if not torch.isfinite(loss_k3_geom):
-                    raise RuntimeError(f"[L4-v5.3] Non-finite loss_k3_geom={loss_k3_geom.item()} at step {global_step}")
-                (loss_k3_geom * inv_accum).backward()
-                k3_v += float(loss_k3_geom.detach().item()) * inv_accum
-                del o_k2, o_k3, loss_k3_geom, l_k3_s2, l_k3_s3, d_tgt_2, s_tgt_2, err_x_2, err_l_2, d_tgt_3, s_tgt_3, err_x_3, err_l_3
-
-                # Step 3 (`lam=1.0`) Terminal Thermo (`F -> 0, σ -> 0`) strictly on true `(f_k2_det, c_k2_det, sec_k2_det)`!
-                if k3_th_w > 0.0:
-                    saved_ufp = aux_criterion.unroll_fmid_thermo_prob
-                    aux_criterion.unroll_fmid_thermo_prob = 0.0
-                    try:
-                        with amp_ctx:
-                            l_k3_th, _ = aux_criterion.forward_terminal_thermo_subbatch(
-                                micro_student=micro_proxy, micro_batch=sub_b, f_mid=f_k2_det, c_mid=c_k2_det,
-                                step=global_step, secant_state=sec_k2_det,
-                            )
-                    finally:
-                        aux_criterion.unroll_fmid_thermo_prob = saved_ufp
-                    if not torch.isfinite(l_k3_th):
-                        raise RuntimeError(f"[L4-v5.3] Non-finite loss_k3_th={l_k3_th.item()} at step {global_step}")
-                    if l_k3_th.requires_grad:
-                        (k3_th_w * l_k3_th * inv_accum).backward()
-                    k3_v += float((k3_th_w * l_k3_th).detach().item()) * inv_accum
-                    del l_k3_th
-                del f_k1, c_k1, sec_k1, f_k2_det, c_k2_det, sec_k2_det, sub_b
 
         for p in all_trainable:
             if p.grad is not None and not p.grad.is_contiguous():
@@ -1951,8 +2130,11 @@ def run_stage_l4_v53_micro_k3(
             (global_step - cooldown_start) % 100 == 0 or global_step == total_steps
         ):
             swa_n_models = t57.update_v40_operator_swa(
-                swa_model=swa_micro_model, source_model=ema_cascade.micro_model,
-                swa_n=swa_n_models, swa_dw_sum_cpu=swa_dw_sum_cpu, swa_full_sum_cpu=swa_full_sum_cpu,
+                swa_model=swa_micro_model,
+                source_model=ema_cascade.micro_model,
+                swa_n=swa_n_models,
+                swa_dw_sum_cpu=swa_dw_sum_cpu,
+                swa_full_sum_cpu=swa_full_sum_cpu,
             )
             rebind_v51_flow_shared_ptrs(
                 ema_cascade.pes_model, ema_cascade.macro_model, swa_micro_model, flow_rank_cfg.tap_layers
@@ -1965,8 +2147,8 @@ def run_stage_l4_v53_micro_k3(
                 torch.cuda.reset_peak_memory_stats(device)
             cur_lr = float(optimizer.param_groups[0]["lr"])
             print(
-                f"[V5.3 L4-MicroK3 Step {global_step:5d}/{total_steps}] "
-                f"fl={fl_v:.3f} rep={rep_v:.3f} fs={fs_v:.3f}(cos={fcos_v:.3f}) th={th_v:.3f} k3={k3_v:.3f} | "
+                f"[V5.2 L4-Micro Step {global_step:5d}/{total_steps}] "
+                f"fl={fl_v:.3f} rep={rep_v:.3f} fs={fs_v:.3f}(cos={fcos_v:.3f}) th={th_v:.3f} | "
                 f"rmsd={rmsd_v:.4f}A | lr={cur_lr:.2e} | grad={gnorm:.3f} | {dt_ms:.1f}ms | VRAM={vram_gb:.2f}GB",
                 flush=True,
             )
@@ -1977,32 +2159,25 @@ def run_stage_l4_v53_micro_k3(
         if is_root and val_loader is not None and pes_clean_ref is not None and val_sidecar is not None and (
             global_step % val_every == 0 or global_step == total_steps
         ):
-            ema_cascade.micro_steps = 2
-            vm2 = p69.evaluate_v51_cascade_val2000(
+            vm = p69.evaluate_v51_cascade_val2000(
                 ema_cascade, pes_clean_ref, val_loader, val_sidecar, val_pairs_path, device, include_moyo=False
             )
-            ema_cascade.micro_steps = 3
-            vm3 = p69.evaluate_v51_cascade_val2000(
-                ema_cascade, pes_clean_ref, val_loader, val_sidecar, val_pairs_path, device, include_moyo=False
-            )
-            ema_cascade.micro_steps = 2
-            cur_sel = max(_score_k_comparable(vm2), _score_k_comparable(vm3))
+            cur_sel = float(vm["val_sel_v51_dual"])
             if not args.no_save:
                 with open(metrics_jsonl, "a", encoding="utf-8") as mf:
-                    mf.write(json.dumps({"step": global_step, "k2": vm2, "k3": vm3, "best_sel": max(best_sel, cur_sel)}) + "\n")
+                    mf.write(json.dumps({"step": global_step, **vm}) + "\n")
                 if cur_sel >= best_sel:
                     best_sel = cur_sel
                     _save_micro_ck(out_dir / "best.pt", global_step)
                     _save_micro_ck(out_dir / "latest.pt", global_step)
             print(
-                f"  >> [L4-v5.3 Val @ Step {global_step}] "
-                f"K2: RMSD={vm2['val_rmsd_dft_mean_A']:.5f} E_Rel={vm2['val_e_mae_vs_teacher_relaxed_meV']:.3f} SelK={_score_k_comparable(vm2):.5f} | "
-                f"K3: RMSD={vm3['val_rmsd_dft_mean_A']:.5f} E_Rel={vm3['val_e_mae_vs_teacher_relaxed_meV']:.3f} SelK={_score_k_comparable(vm3):.5f} (best={best_sel:.5f})",
+                f"  >> [L4-v5.2 Val @ Step {global_step}] RMSD={vm['val_rmsd_dft_mean_A']:.5f} A | "
+                f"Ov={vm['val_overshoot_rate_rmsd_k1_to_k2']:.4f} | E_Rel={vm['val_e_mae_vs_teacher_relaxed_meV']:.3f} meV | "
+                f"E_Side={vm['val_e_mae_vs_teacher_meV']:.3f} meV | Sel={cur_sel:.5f} (best={best_sel:.5f})",
                 flush=True,
             )
         p69._barrier(cpu_pg)
 
-    # Controlled Gate G4-v53 Tournament: Evaluate ALL weight candidates at BOTH `micro_steps = 2` AND `micro_steps = 3`!
     if is_root and not args.no_save and val_loader is not None and pes_clean_ref is not None and val_sidecar is not None:
         cands: List[Tuple[str, Dict[str, torch.Tensor], int]] = []
         seen_tags: set = set()
@@ -2027,46 +2202,32 @@ def run_stage_l4_v53_micro_k3(
             ckb = torch.load(b_pt, map_location="cpu", weights_only=False)
             if int(ckb["step"]) > 0:
                 soup_sd = p69._build_v51_micro_operator_svd_soup_sd(
-                    cascade_tpl=ema_cascade, sd_a=ck0["ema_micro_sd"], sd_b=ckb["ema_micro_sd"], alpha_b=0.75,
+                    cascade_tpl=ema_cascade,
+                    sd_a=ck0["ema_micro_sd"],
+                    sd_b=ckb["ema_micro_sd"],
+                    alpha_b=0.75,
                 )
                 cands.append(("operator_svd_soup_step0_best_a75", soup_sd, int(ckb["step"])))
 
         scored_cands: List[Dict[str, Any]] = []
-        sd_by_key: Dict[str, Dict[str, torch.Tensor]] = {}
+        sd_by_name: Dict[str, Dict[str, torch.Tensor]] = {}
         for nm, m_sd, st_i in cands:
             ema_cascade.micro_model.load_state_dict(m_sd, strict=False)
             rebind_v51_flow_shared_ptrs(ema_cascade.pes_model, ema_cascade.macro_model, ema_cascade.micro_model, flow_rank_cfg.tap_layers)
-            for k_ms in (2, 3):
-                ema_cascade.micro_steps = k_ms
-                res = p69.evaluate_v51_cascade_val2000(
-                    ema_cascade, pes_clean_ref, val_loader, val_sidecar, val_pairs_path, device, include_moyo=True
-                )
-                f_med, s_med = _measure_val2000_residual_fs(ema_cascade, val_loader, device)
-                cand_key = f"{nm}__K{k_ms}"
-                scored_cands.append({
-                    "name": cand_key,
-                    "base_candidate": nm,
-                    "micro_steps": int(k_ms),
-                    "step": int(st_i),
-                    "residual_fmax_median_eV_A": f_med,
-                    "residual_smax_median_GPa": s_med,
-                    "val_sel_v53_k_comp": _score_k_comparable(res),
-                    **res,
-                })
-                sd_by_key[cand_key] = m_sd
+            res = p69.evaluate_v51_cascade_val2000(
+                ema_cascade, pes_clean_ref, val_loader, val_sidecar, val_pairs_path, device, include_moyo=True
+            )
+            scored_cands.append({"name": nm, "step": st_i, **res})
+            sd_by_name[nm] = m_sd
 
-        scored_cands.sort(key=lambda r: float(r["val_sel_v53_k_comp"]), reverse=True)
+        scored_cands.sort(key=lambda r: float(r["val_sel_v51_dual"]), reverse=True)
         winner = scored_cands[0]
-        win_k_ms = int(winner["micro_steps"])
-        ema_cascade.micro_model.load_state_dict(sd_by_key[winner["name"]], strict=False)
+        ema_cascade.micro_model.load_state_dict(sd_by_name[winner["name"]], strict=False)
         rebind_v51_flow_shared_ptrs(ema_cascade.pes_model, ema_cascade.macro_model, ema_cascade.micro_model, flow_rank_cfg.tap_layers)
-        ema_cascade.micro_steps = win_k_ms
         sha_fin = ema_cascade.assert_energy_trunk_0ulp_intact()
 
-        bundle = ema_cascade.export_self_contained_autonomous_bundle_cpu(
-            {"stage": "L4_v53", "winner": winner, "winner_micro_steps": win_k_ms}
-        )
-        bundle_path = out_dir / "l4_v53_autonomous_champion.pt"
+        bundle = ema_cascade.export_self_contained_autonomous_bundle_cpu({"stage": "L4_v52", "winner": winner})
+        bundle_path = out_dir / "l4_v52_autonomous_champion.pt"
         p69._atomic_save_pt(bundle_path, bundle)
 
         del opt_groups, aux_p, all_trainable, optimizer, scheduler, aux_criterion, pes_clean_ref
@@ -2076,19 +2237,18 @@ def run_stage_l4_v53_micro_k3(
 
         with ZeroTeacherFirewall(strict=True, check_heap_on_enter=True) as fw:
             ver_m = V51AutonomousEnergyFirstCascade.from_autonomous_bundle(bundle_path, device="cpu")
-            assert int(ver_m.micro_steps) == win_k_ms, f"Reloaded micro_steps {ver_m.micro_steps} != {win_k_ms}"
             att = fw.build_attestation([ver_m], ver_m.base_trunk_tensors.values(), [bundle_path])
             del ver_m
 
         passed_g4 = (
-            float(winner["val_rmsd_dft_mean_A"]) <= float(o_cfg.get("gate_max_rmsd_A", 0.0538))
-            and float(winner["val_e_mae_vs_teacher_relaxed_meV"]) <= float(o_cfg.get("gate_max_e_rel_meV", 1.55))
-            and float(winner["val_moyo_sym_1e2"]) >= float(o_cfg.get("gate_min_moyo_1e2", 0.1800))
+            float(winner["val_rmsd_dft_mean_A"]) < float(o_cfg.get("gate_max_rmsd_A", 0.0548))
+            and float(winner["val_e_mae_vs_teacher_relaxed_meV"]) < float(o_cfg.get("gate_max_e_rel_meV", 1.60))
+            and float(winner["val_moyo_sym_1e2"]) >= float(o_cfg.get("gate_min_moyo_1e2", 0.1550))
         )
         passed_nonreg_g4 = (
-            float(winner["val_rmsd_dft_mean_A"]) <= 0.0549
-            and float(winner["val_e_mae_vs_teacher_relaxed_meV"]) <= 1.75
-            and float(winner["val_moyo_sym_1e2"]) >= 0.1750
+            float(winner["val_rmsd_dft_mean_A"]) <= 0.0561
+            and float(winner["val_e_mae_vs_teacher_relaxed_meV"]) <= 1.90
+            and float(winner["val_moyo_sym_1e2"]) >= 0.1480
         )
         promote_vault = bool(passed_g4 or passed_nonreg_g4)
         vault_dir = Path(args.vault_dir)
@@ -2098,11 +2258,10 @@ def run_stage_l4_v53_micro_k3(
             shutil.copy2(bundle_path, final_vault_bundle)
 
         g4_doc = {
-            "layer_stage": "L4_v53_BoostV53_Riemannian_Micro_K2K3_Tournament_And_Vault_Export",
-            "passed_gate_g4_v53": bool(passed_g4),
-            "passed_non_regression_g4_vs_v52": bool(passed_nonreg_g4),
+            "layer_stage": "L4_v52_Riemannian_Micro_And_Vault_Export",
+            "passed_gate_g4_v52": bool(passed_g4),
+            "passed_non_regression_g4_vs_v51": bool(passed_nonreg_g4),
             "promoted_to_vault": bool(promote_vault),
-            "winner_micro_steps": int(win_k_ms),
             "winner": winner,
             "all_candidates": scored_cands,
             "energy_trunk_0ulp_sha256_verified": sha_fin,
@@ -2113,7 +2272,7 @@ def run_stage_l4_v53_micro_k3(
         p69._atomic_write_json(out_dir / "l4_gate_summary.json", g4_doc)
         if promote_vault:
             p69._atomic_write_json(vault_dir / "val_2000_dual_summary.json", g4_doc)
-        print(f"[L4-v5.3 Gate G4-v53 Summary] {json.dumps(g4_doc)}", flush=True)
+        print(f"[L4-v5.2 Gate G4-v52 Summary] {json.dumps(g4_doc)}", flush=True)
     p69._barrier(cpu_pg)
 
 
@@ -2121,7 +2280,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--stage",
-        choices=["l1_v53_5pt_anharmonic_pes", "l3_v53_macro_heal", "l4_v53_micro_k3_riemannian"],
+        choices=["l1_v52_anharmonic_pes", "l3_v52_macro_heal", "l4_v52_micro_riemannian"],
         required=True,
     )
     ap.add_argument("--config", type=str, required=True)
@@ -2129,8 +2288,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap.add_argument("--l1-warmstart-ckpt", type=str, default="")
     ap.add_argument("--l1-healed-pes-ckpt", type=str, default="")
     ap.add_argument("--l3-macro-ckpt", type=str, default="")
-    ap.add_argument("--v52-warmstart-bundle", type=str, default="")
-    ap.add_argument("--vault-dir", type=str, default=str(ROOT / "model_vault" / "v5.3c_top10_flagship_cycle01"))
+    ap.add_argument("--v51-warmstart-bundle", type=str, default="")
+    ap.add_argument("--vault-dir", type=str, default=str(ROOT / "checkpoints" / "v52_anharmonic_vault"))
     ap.add_argument("--resume", type=str, default=None)
     ap.add_argument("--max-steps", type=int, default=None)
     ap.add_argument("--grad-accum-steps", type=int, default=1)
@@ -2142,7 +2301,6 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     args = parse_args(argv)
-    if "v5.3_top10_flagship_cycle01" in str(Path(args.vault_dir).resolve()): raise RuntimeError(f"Refusing to write into protected V5.3 vault: {args.vault_dir}")
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
 
     local_rank = int(os.environ.get("LOCAL_RANK", -1))
@@ -2165,17 +2323,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 device = torch.device("cuda", torch.cuda.current_device())
             torch.cuda.set_device(device)
 
-    seed = int(cfg.get("seed", 5300)) + rank * 1009
+    seed = 5200 + rank * 1009
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
 
-    if args.stage == "l1_v53_5pt_anharmonic_pes":
-        run_stage_l1_v53_5pt_anharmonic(args, cfg, rank, world_size, device, cpu_pg)
-    elif args.stage == "l3_v53_macro_heal":
-        run_stage_l3_v53_macro(args, cfg, rank, world_size, device, cpu_pg)
+    if args.stage == "l1_v52_anharmonic_pes":
+        run_stage_l1_v52_anharmonic(args, cfg, rank, world_size, device, cpu_pg)
+    elif args.stage == "l3_v52_macro_heal":
+        run_stage_l3_v52_macro(args, cfg, rank, world_size, device, cpu_pg)
     else:
-        run_stage_l4_v53_micro_k3(args, cfg, rank, world_size, device, cpu_pg)
+        run_stage_l4_v52_micro(args, cfg, rank, world_size, device, cpu_pg)
 
     if dist.is_available() and dist.is_initialized():
         dist.destroy_process_group()

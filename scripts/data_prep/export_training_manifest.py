@@ -3,7 +3,7 @@
 
 Exports three verifiable, gzip-compressed public provenance artifacts across all 8 active
 AtomicFlow-F (V5.3c) disk training pools, applying the exact runtime exclusion filter of
-`scripts/73_train_v53c_cascade.py` and `scripts/data_prep/audit_independent_parent_crystals.py`:
+`scripts/train_cascade.py` and `scripts/data_prep/audit_independent_parent_crystals.py`:
 
   1. `training_structures_manifest.tsv.gz`
      All 1,072,352 active training records (7 LMDB pools + L1 MPtrj `.pt` frames) with
@@ -114,7 +114,7 @@ def load_exclude_ids(
     phonon_ref_gz: pathlib.Path | None,
     strict_v53c_assertions: bool = True,
 ) -> tuple[set[str], set[str], set[str]]:
-    """Exact match to `73_train_v53c_cascade.py` / `audit_independent_parent_crystals.py`."""
+    """Exact match to `train_cascade.py` / `audit_independent_parent_crystals.py`."""
     calib_dir = data_store / "v50_autonomous_calib"
     val_excl: set[str] = set()
 

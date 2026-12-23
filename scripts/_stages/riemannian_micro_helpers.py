@@ -36,11 +36,13 @@ try:
 except RuntimeError:
     pass
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "scripts" / "_stages") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "_stages"))
 
 from prophet_flow.data import (
     CompositionClusteredBatchSampler,
@@ -407,7 +409,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    t21 = importlib.import_module("21_train_v30_micro_refiner")
+    t21 = importlib.import_module("micro_refiner_helpers")
     rank, world_size, local_rank, device = t21.setup_distributed(args.device)
     is_root = rank == 0
 
