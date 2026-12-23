@@ -300,6 +300,6 @@ AtomicFlow-F/
 
 ## Authors & License
 
-**Authors**: Tianhao Su (`thsu0407@gmail.com`), Musen Li, Zeyun Gao, Shunbo Hu, Tong-Yi Zhang — *Materials Genome Institute, Shanghai University*.
+**Authors**: Tianhao Su (`thsu0407@gmail.com`), Musen Li, Zeyun Gao, Jie Xiong, Shunbo Hu, Tong-Yi Zhang — *Materials Genome Institute, Shanghai University*.
 
 **License**: Code under [MIT](LICENSE); model checkpoint under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode); vendored `prophet` primitives under MIT ([`prophet_flow/_vendor/prophet/LICENSE-THIRD-PARTY`](prophet_flow/_vendor/prophet/LICENSE-THIRD-PARTY)).
