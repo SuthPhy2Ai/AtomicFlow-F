@@ -3,30 +3,30 @@
 **Quotient-Manifold Riemannian Flow with a Conservative Energy & Force (E + F) Trunk**
 
 [![Model](https://img.shields.io/static/v1?label=Model&message=V5.3c%20E%2BF&color=2563eb)](#architecture--four-stage-progressive-parent-model-distillation)
-[![Parameters](https://img.shields.io/static/v1?label=Params&message=62.25M%20%7C%200%20Teacher&color=10b981)](#architecture--four-stage-progressive-parent-model-distillation)
+[![Parameters](https://img.shields.io/static/v1?label=Params&message=62.25M&color=10b981)](#architecture--four-stage-progressive-parent-model-distillation)
 [![Primary CPS](https://img.shields.io/static/v1?label=Pure%20Flow%20CPS&message=0.9177&color=059669)](#matbench-discovery-results)
 [![Phonons](https://img.shields.io/static/v1?label=PhononDB-103%20%CE%BA_SRME&message=0.0876&color=f59e0b)](#matbench-discovery-results)
 [![License](https://img.shields.io/static/v1?label=License&message=MIT%20%2F%20CC-BY-4.0&color=64748b)](#authors--license)
 
-**AtomicFlow-F** is the unified **Energy + Conservative Force** (`targets: EFS_G`) release of **AtomicFlow** (standard V5.3c single checkpoint, 62.25M deduplicated parameters, 100% zero teacher at inference). A single locked 10-layer O(3)-equivariant `Seq-ASVD` potential energy surface (PES) trunk is shared zero-copy with two lightweight geometric flow adapters:
+**AtomicFlow-F** is the unified **Energy + Conservative Force** (`targets: EFS_G`) release of **AtomicFlow** (`V5.3c`, 62.25M unique parameters; no external teacher calls at inference). A single frozen 10-layer O(3)-equivariant `Seq-ASVD` potential energy surface (PES) trunk is shared zero-copy with two lightweight geometric flow adapters:
 
-- **WBM Discovery & Geometry Optimization Protocol (5-Step Force-Free Flow + Terminal Readout, 0 FIRE)**: Starting from each unrelaxed crystal, AtomicFlow-F executes strictly **5 forward-only flow updates** (Macro `K = 2` + Riemannian Micro `K = 3`, `n_steps: 5`, `converged: null`, **0 force/stress feedback steps, 0 FIRE/L-BFGS steps**) followed by **1 single-point terminal readout on the final frame** (energy, and optional force/stress prediction) and **stops immediately** (~6.5–9.7 ms/crystal on a single GPU). **No force-driven geometry relaxation is ever used for or submitted to Matbench Discovery WBM discovery or geometry optimization.**
-- **Unified Conservative `EFS_G` Interface (`AtomicFlowCalculator`)**: Exposes exact conservative forces (**F** = −∇*E*) and Born-Huang virial stress (**σ**) from the exact same single checkpoint via ASE [`AtomicFlowCalculator`](prophet_flow/calculator.py) to run Matbench Discovery's force-based shared ASE runners (**Phonons** — PhononDB-103 κ<sub>SRME</sub> = **0.0876**, **0 / 103** imaginary modes — **MD**, and **Diatomics**) with zero teacher calls.
+- **WBM Discovery & Geometry Optimization (5-Step Force-Free Flow + Terminal Readout)**: Starting from each unrelaxed crystal, AtomicFlow-F executes **5 forward-only flow updates** (Macro `K = 2` + Riemannian Micro `K = 3`, `n_steps: 5`, `converged: null`, 0 FIRE steps) followed by **1 single-point terminal readout** (~6.5–9.7 ms/crystal on one GPU).
+- **Unified Conservative `EFS_G` Interface (`AtomicFlowCalculator`)**: Exposes exact conservative forces (**F** = −∇*E*) and Born-Huang virial stress (**σ**) from the same checkpoint via ASE [`AtomicFlowCalculator`](prophet_flow/calculator.py) for force-based benchmarks (**Phonons** — PhononDB-103 κ<sub>SRME</sub> = **0.0876**, **0 / 103** imaginary modes — **MD**, and **Diatomics**).
 
 ### Matbench Discovery Submission Protocol
 
-| Benchmark Task | Execution Path (Same Single 62.25M Checkpoint) | Relaxation Steps | Force-Driven Relaxation (FIRE / L-BFGS)? |
+| Benchmark Task | Execution Path (Unified 62.25M Checkpoint) | Relaxation Steps | Force-Driven Relaxation (FIRE / L-BFGS) |
 | :--- | :--- | :---: | :---: |
-| **WBM Discovery (`IS2RE-SR`) & Geo Opt** | [`AtomicFlowRelaxer`](prophet_flow/relaxer.py) — 2 Macro + 3 Micro force-free flow updates + **1 terminal readout on the final frame, then stop** | `n_steps: 5`, `converged: null` | **None (0 steps — strictly never submitted)** |
-| **Phonons (`PhononDB-103`), MD, Diatomics** | [`AtomicFlowCalculator`](prophet_flow/calculator.py) — exact conservative `EFS_G` (`F = -∇E`, `σ`) via shared ASE runners | Single-point / runner-driven | N/A (force/stress PES evaluation) |
+| **WBM Discovery (`IS2RE-SR`) & Geo Opt** | [`AtomicFlowRelaxer`](prophet_flow/relaxer.py) — 2 Macro + 3 Micro force-free flow updates + 1 terminal readout | `n_steps: 5`, `converged: null` | **None (0 steps)** |
+| **Phonons (`PhononDB-103`), MD, Diatomics** | [`AtomicFlowCalculator`](prophet_flow/calculator.py) — exact conservative `EFS_G` (`F = -∇E`, `σ`) via shared ASE runners | Single-point / runner-driven | N/A (PES force/stress evaluation) |
 
 ---
 
 ## Matbench Discovery Results
 
-All metrics below are evaluated strictly with the latest official `matbench-discovery` v1.4.0 protocol (aligned through PR #418 / #426 / #431 / #435 / #437: updated MP2020 WBM summary with 6-decimal `e_form` [`pymatgen 2026.12.15`], `moyopy 0.22.0` `rmsd_auc` with 0.05 cutoff, `phono3py 3.30.0` 0.03 Å 300 K Wigner-RTA with diffuson-floor censoring, homonuclear diatomics H–U, and 20 ps NVT DynaMat v1.0 MD [shared runners with `pymatgen 2026.10.24`]) using the **exact same single 62.25M checkpoint (`autonomous_champion.pt`)** across all **256,963 WBM** crystals, **103 / 103 PhononDB-103** structures, **87 / 87** supported homonuclear diatomics, and **8 / 8** DynaMat v1.0 MD systems.
+All metrics below are evaluated with the official `matbench-discovery` v1.4.0 protocol (`pymatgen 2026.12.15`, `moyopy 0.22.0`, `phono3py 3.30.0` 0.03 Å 300 K Wigner-RTA, homonuclear diatomics H–U, and 20 ps NVT DynaMat v1.0 MD) on the single unified `62.25M` checkpoint (`autonomous_champion.pt`) across all **256,963 WBM** crystals, **103 / 103 PhononDB-103** structures, **87 / 87** supported homonuclear diatomics, and **8 / 8** DynaMat v1.0 MD systems.
 
-### Primary & Submitted Mode: Pure 5-Step Force-Free Flow + Terminal Readout (0 FIRE Steps, 0 Teacher Calls)
+### Primary Mode: 5-Step Force-Free Flow + Terminal Readout (0 FIRE)
 
 | Task / Metric | Unique Prototypes (215,488) | Full Test Set (256,963) |
 | :--- | :---: | :---: |
@@ -39,7 +39,7 @@ All metrics below are evaluated strictly with the latest official `matbench-disc
 | **Discovery MAE ↓** *(eV/atom)* | 0.0204 | 0.0203 |
 | **Discovery RMSE ↓** *(eV/atom)* | 0.0709 | 0.0708 |
 | **Discovery R² ↑** | **0.8521** | **0.8456** |
-| **Geo Opt RMSD AUC ↑** *(moyopy 0.22.0)* | **0.7415** *(0 FIRE steps)* | **0.7415** |
+| **Geo Opt RMSD AUC ↑** *(moyopy 0.22.0)* | **0.7415** | **0.7415** |
 | **Symmetry Match (Σ = 10⁻² / 10⁻⁵) ↑** | **81.35%** / 45.24% | **81.35%** / 45.24% |
 
 $$
@@ -48,9 +48,9 @@ $$
 
 - **Audited Official JSON Artifacts**: [`results/`](results/) (WBM discovery, geometry optimization, PhononDB-103, homonuclear diatomics, 20 ps NVT MD, and WBM training-overlap audit)
 
-### Official Shared-Runner `EFS_G` Benchmarks (`AtomicFlowCalculator`, Same Single Checkpoint)
+### Official Shared-Runner `EFS_G` Benchmarks (`AtomicFlowCalculator`)
 
-Evaluated directly with the official upstream `matbench-discovery` v1.4.0 shared runners (`scripts/run_diatomics.py`, `scripts/run_md.py` + `scripts/evals/md.py`, and `scripts/run_phonons.py`) backed by [`AtomicFlowCalculator`](prophet_flow/calculator.py) (`targets: EFS_G`, 0 teacher calls):
+Evaluated with the upstream `matbench-discovery` v1.4.0 shared runners (`scripts/run_diatomics.py`, `scripts/run_md.py` + `scripts/evals/md.py`, and `scripts/run_phonons.py`) backed by [`AtomicFlowCalculator`](prophet_flow/calculator.py) (`targets: EFS_G`):
 
 | Shared-Runner Benchmark | Coverage / Completion | Key Official Metrics (`matbench-discovery 1.4.0`) | Audited Summary |
 | :--- | :---: | :--- | :--- |
@@ -58,7 +58,7 @@ Evaluated directly with the official upstream `matbench-discovery` v1.4.0 shared
 | **Molecular Dynamics (20 ps NVT, DynaMat v1.0)** | **8 / 8** *(all 20,000 fs, 0 blow-ups)* | RDF err = **2.5127**, ADF err = **1.0737**, vDOS err = **5.0074**, P<sub>MAE</sub> = **0.1823 GPa**, P<sub>W1</sub> = 0.1966 GPa, P<sub>err</sub> = 26.58% | [`official_md_summary.json`](results/official_md_summary.json) |
 | **Homonuclear Diatomics (H–U)** | **87 / 87** supported *(81 / 81 eligible ω<sub>vib</sub>, 0 failed)* | E<sub>MAE</sub> = **0.2650 eV**, F<sub>MAE</sub> = **0.5324 eV/Å**, r<sub>0</sub> err = **0.1486 Å**, ω<sub>vib</sub> err = **42.38 cm⁻¹**, tortuosity = 1.182, F–E mismatch = **0.0044** | [`official_diatomics_summary.json`](results/official_diatomics_summary.json) |
 
-*(Note: AtomicFlow-F supports the standard 89 elements H–Bi and Ac–Pu; radioactive Z = 84–88 [Po, At, Rn, Fr, Ra] are unsupported and excluded cleanly by the diatomics runner, leaving 87 / 87 supported curves and 81 / 81 eligible PBE vibrational-frequency curves. For PhononDB-103, the full 103-crystal sweep in [`results/official_phonondb103_run_info.json`](results/official_phonondb103_run_info.json) was executed on the standalone Stage-1 PES file `l1_healed_10l_pes.pt` [`SHA-256 = 38a1ee39...db1`]; all 556 tensors of its 10-layer conservative PES `pes_state_dict` [`SHA-256 = c405754d...e5fa`, locked core trunk `98aee694...885c`] are **0-ULP bit-identical** [`max_abs_diff = 0.0`] to the PES inside unified `autonomous_champion.pt` [`SHA-256 = acc46b2b...aa9b`], and `scripts/run_phonons.py --dry-run` was verified directly on `autonomous_champion.pt`.)*
+*(AtomicFlow-F supports 89 elements H–Bi and Ac–Pu, excluding radioactive Z = 84–88, covering 87 / 87 supported diatomics and 81 / 81 eligible PBE vibrational-frequency curves; PhononDB-103 shares the identical frozen Stage-1 conservative PES trunk inside `autonomous_champion.pt`.)*
 
 ---
 
@@ -68,30 +68,28 @@ Evaluated directly with the official upstream `matbench-discovery` v1.4.0 shared
 
 *Figure note (Panel d): On **PhononDB-103**, `+ Supercell` (`0.093`, exact `0.0927`, **AtomicFlow-F**) shows the flow-only 0-FIRE pre-relaxation ablation (`E+F only` `0.105` → `+ Primitive` `0.098` → `+ Supercell` `0.093`), whereas `+ Self-FIRE` (`0.088`, exact **`0.0876`**) is the standard official `matbench-discovery` `scripts/run_phonons.py` protocol (ASE `FrechetCellFilter + FIRE` unit-cell relaxation with `AtomicFlowCalculator` prior to `0.03 Å` supercell displacements; dashed reference `Parent` = `0.065`). On **WBM** (right), **`2+3` (`0-FIRE`, MAE = 20.4 meV/at., F1 = 0.922)** is the sole Matbench Discovery WBM submission; `+FIRE` (`17.8 meV/at.`, `0.931`) is an optional non-submitted ablation.*
 
-Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / AtomicFlow-F** is trained via a **four-stage progressive parent-model distillation pipeline** (*Energy-First* hierarchy; zero runtime teacher weights or calls):
+Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / AtomicFlow-F** is trained via a **four-stage progressive parent-model distillation pipeline** (*Energy-First* hierarchy):
 
 1. **Stage 1 (`L0 + L1`, 34,000 steps: `10k + 12k + 12k`) — Reduced-Rank `0e` SVD & Supercell 5-Point Anharmonic Curvature Distillation**:
    - Initializes a continuous 10-layer O(3)-equivariant backbone from `Prophet-OAME-MBD` via layer-ordered reduced-rank SVD (`r = 176 / 128`) across **58 pure-`0e` scalar matrices** while keeping all **90 O(3)-equivariant operators uncompressed**.
    - Co-samples 40% near-equilibrium `MPtrj` DFT frames (`Pass A`: FP64 scalar energy, zero-bias & `2.4 meV/atom` off-equilibrium underestimation guard) with `(2, 2, 2)` / `(2, 2, 1)` supercell antipodal 5-point `(0, ±δ, ±2δ)` Richardson quintets (`Pass B`: eliminating primitive $`Fm\bar{3}m`$ inversion aliasing to supervise `FC2 + FC3 + FC4` and elastic stiffness $`C_{ijkl}`$), combined via **FP64 PCGrad** orthogonal gradient projection (`phonon F cosine = 0.9859`, `E MAE = 1.17 meV/atom` vs. parent).
-2. **Stage 2 (`L2`, 0 steps — Permanent Bit-Exact Freeze)**:
-   - Permanently freezes the calibrated conservative energy functional $`E_{\phi^*}`$ (`SHA-256 = 98aee694...885c`, fixed-geometry validation `E MAE = 1.15 meV/atom`) and exposes **6 shared layers (`[0, 2, 4, 6, 7, 8]`, `312` directly shared tensors)** so subsequent flow training cannot perturb energy or anharmonic phonon fidelity.
+2. **Stage 2 (`L2`, Permanent Freeze & Sharing)**:
+   - Permanently freezes the calibrated conservative energy functional $`E_{\phi^*}`$ (fixed-geometry validation `E MAE = 1.15 meV/atom`) and exposes **6 shared layers (`[0, 2, 4, 6, 7, 8]`, `312` directly shared tensors)** so subsequent flow training cannot perturb energy or anharmonic phonon fidelity.
 3. **Stage 3 (`L3`, 6,000 steps) — Coarse Macro Quotient-Manifold Flow (`K = 2`)**:
    - Trains Schur-equivariant multiplicity-space LoRA adapters atop frozen $`\phi^*`$ for nonlinear global basin entry on $`\mathcal{M}_N = (\mathbb{T}^{3N}/\mathbb{T}^3)\times\mathrm{Sym}^+(3)`$, combining dual-basin geodesic splicing, intermediate representation alignment (`REPA` `2→4, 4→8`), velocity/thermodynamic distillation, semigroup shortcut $`\alpha_{1\oplus 2}`$, and short-bond Pauli/EOS barriers (`N = 2,560` validation `RMSD: 64.4 → 56.2 mÅ`).
 4. **Stage 4 (`L4`, 10,000 steps) — Anisotropic SPD Riemannian Micro-Refinement (`K = 3`)**:
    - Trains 3-pass Riemannian micro-evolution (`α_k ∈ {1/3, 1/2, 1}`) inside the 16 mÅ O(3) DFT reconciliation tube using pre-distilled differentiation-free $`\hat{\mathbf{F}}_k, \hat{\boldsymbol{\sigma}}_k`$, $`\mathrm{Sym}^+(3)`$ node inverse stiffness $`\mathbf{M}_i^{-1}`$, $`\mathrm{Sym}^+(6)`$ Kelvin/Mandel crystal compliance $`\mathbf{S}_6`$, and neural Barzilai–Borwein secant memory $`\mathcal{H}_{k-1}`$ (`N = 4,066` validation `RMSD = 53.2 mÅ`, `6/6` candidates improved).
-   - Exports a single self-contained unified checkpoint (`0` teacher calls) supporting three evaluation modes: energy-only **`AtomicFlow`** (`0-FIRE`, $`E_{\phi^*}`$ only), primary **`AtomicFlow-F`** (`0-FIRE` direct WBM relaxation + analytical supercell $`-\nabla E_{\phi^*}`$), and exploratory **`AtomicFlow-F (Self-FIRE)`** (post-flow internal $`-\nabla E_{\phi^*}`$ FIRE refinement).
+   - Exports a single unified checkpoint supporting three evaluation modes: energy-only **`AtomicFlow`** ($`E_{\phi^*}(\hat{G}^*)`$), **`AtomicFlow-F`** (force-free relaxation + conservative $`-\nabla E_{\phi^*}`$), and optional **`AtomicFlow-F (Self-FIRE)`** (post-flow internal $`-\nabla E_{\phi^*}`$ refinement).
 
 | Property | Specification |
 | :--- | :--- |
-| **Model Identity** | AtomicFlow-F (Standard V5.3c single checkpoint) |
+| **Model Identity** | AtomicFlow-F (`V5.3c` unified checkpoint) |
 | **Deduplicated Parameters** | 62,248,732 (< 62,296,064 ceiling; 312 zero-copy shared trunk pointers) |
-| **Shared Energy & Force Trunk** | 10-layer O(3)-equivariant `Seq-ASVD` conservative PES (0-ULP locked) |
-| **Flow Adapters** | Macro Quotient-Manifold Flow (K = 2) + SPD Riemannian Micro Flow (K = 3) |
-| **Zero-Teacher Firewall** | `ZeroTeacherFirewall(strict=True)` — 0 teacher weights, 0 teacher calls |
-| **Training Data Leakage Audit** | **0 WBM formula or prototype hits** across all `771,907` non-MPtrj & synthetic records (`699,767` Alexandria/sAlex/OMat24 + `6,928` non-MPtrj MP + `65,212` transmuted init/relaxed); the remaining `300,445` records (`771,907 + 300,445 = 1,072,352`) are standard public `MPtrj`, within which all `109,041` static MPtrj DFT equilibria (`20,215` formula-matching polymorphs) have **0 WBM prototype hits**; 0% PhononDB-103 supercell force/κ labels (see [`docs/DATASETS.md`](docs/DATASETS.md) & [`results/wbm_overlap_audit_manifest.json`](results/wbm_overlap_audit_manifest.json)) |
-| **Matbench Discovery Disclosure** | `test_set_informed: [discovery, phonons]` (0 WBM formula/prototype hits across all `771,907` non-MPtrj/synthetic records; 0 WBM prototype hits across all `109,041` static MPtrj equilibria; 0% PhononDB-103 supercell force/κ labels; cross-generation diagnostics on WBM & PhononDB-103 informed V3.6/V5.3 loss design & L1a→L1c trunk progression; see [`docs/DATASETS.md`](docs/DATASETS.md)) |
-| **Locked Trunk SHA-256** | `98aee6948f9f6d8739ac9e9852b89a08170df06d4c25eebeea4414589ca1885c` |
-| **Checkpoint SHA-256 (Full)** | `acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b` (238 MB) |
+| **Shared Energy & Force Trunk** | 10-layer O(3)-equivariant `Seq-ASVD` conservative PES (frozen after Stage 2) |
+| **Flow Adapters** | Macro Quotient-Manifold Flow (`K = 2`) + SPD Riemannian Micro Flow (`K = 3`) |
+| **Inference Isolation** | `ZeroTeacherFirewall(strict=True)` — standalone checkpoint, no external teacher calls |
+| **Matbench Discovery Disclosure** | `test_set_informed: [discovery, phonons]` (see [`docs/DATASETS.md`](docs/DATASETS.md) & [`results/wbm_overlap_audit_manifest.json`](results/wbm_overlap_audit_manifest.json)) |
+| **Checkpoint SHA-256** | `acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b` (238 MB; locked trunk `98aee694...885c`) |
 
 ---
 
@@ -110,21 +108,17 @@ Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / Atomic
 | **Offline Teacher Trajectories** | 5 LMDBs | 208,788 | 136,776 | Inverse-climbing, OMat24-spliced, DFT tail & transmuted trajectories |
 | **Static DFT Equilibria** | 2 LMDBs | 703,614 | 703,614 | MP + Alexandria / sAlex equilibrium anchors (online strain/sublattice noise) |
 | **L1 MPtrj DFT Calibration Pool** | 1 `.pt` | 159,950 *(102,449 near-eq)* | 76,943 *(61,754 near-eq)* | L1 5-point supercell anharmonic `E + F` PES training |
-| **Deduplicated 8-Pool Union** | **8 Pools** | **1,072,352** | **725,317** | **0 WBM hits on all 771,907 non-MPtrj/synthetic records; 115 runtime exclusions** |
+| **Deduplicated 8-Pool Union** | **8 Pools** | **1,072,352** | **725,317** | **126,508 MP + 598,809 Alexandria/sAlex (115 runtime exclusions)** |
 
-**Synthetic Element-Transmuted Trajectories (`65,212` Active)**: Included within the offline trajectory pools are **65,212** synthetic element-transmuted trajectories (`k = 1..5` counts `3,875 / 17,360 / 22,810 / 14,764 / 6,403`), seeded strictly from clean non-WBM **train-only** equilibrium crystals (**50,485** from Alexandria `agm*` and **14,727** from Materials Project `mp-*`, `57,233` unique seeds) via first-principles periodic-table chemical similarity groups (zero WBM formulas or structures used) across two generators:
-- **`k = 1` (`3,875` trajectories in `tier2_train_combined`)**: [`generate_hard_regime_trajectories.py`](scripts/data_prep/generate_hard_regime_trajectories.py) (`climb_mode = 5`), seeded from `tier1_100k/anchors` (train split) via full/half-site single-species substitution with hard-regime strain/shock (`±8–22%` / `0.38–0.88 Å`), offline `BatchedProphetFIRE`, pre-FIRE `HardRegimeSplitGuard`, and post-FIRE `WBMLeakageFirewall`.
-- **`k = 2..5` (`20,322` in `v27_multi_transmute` + `41,015` in `v40_p3_multi_transmute` = `61,337`)**: [`build_multi_element_transmute.py`](scripts/data_prep/build_multi_element_transmute.py), seeded from `full_mpa_static_train` + `tier1_100k/lmdb_train` via multi-element substitution & superlattice site-splitting with mild shear/jitter (`0.02–0.08` / `0.06–0.22 Å`), offline `BatchedProphetFIRE`, and 3-stage generation-time `WBMLeakageFirewall`.
-- Post-hoc independent verification across all **65,212** trajectories confirms **0 WBM formula or prototype hits** on both initial and relaxed structures.
+**Synthetic Element-Transmuted Trajectories (`65,212` Active)**: Included within the offline trajectory pools are **65,212** synthetic element-transmuted trajectories (`k = 1..5` counts `3,875 / 17,360 / 22,810 / 14,764 / 6,403`), seeded from clean train-only equilibrium crystals (**50,485** Alexandria `agm*` and **14,727** Materials Project `mp-*`, `57,233` unique seeds) via periodic-table chemical similarity groups:
+- **`k = 1` (`3,875` trajectories in `tier2_train_combined`)**: [`generate_hard_regime_trajectories.py`](scripts/data_prep/generate_hard_regime_trajectories.py) (`climb_mode = 5`), single-species substitution with hard-regime strain/shock (`±8–22%` / `0.38–0.88 Å`) and offline `BatchedProphetFIRE`.
+- **`k = 2..5` (`61,337` in `v27_multi_transmute` + `v40_p3_multi_transmute`)**: [`build_multi_element_transmute.py`](scripts/data_prep/build_multi_element_transmute.py), multi-element substitution & superlattice site-splitting (`0.02–0.08` shear / `0.06–0.22 Å` jitter) with offline `BatchedProphetFIRE`.
 
-**Published Overlap Filter & Complete Training Structure Lists**:
-- **Overlap filter & data-prep code**: [`prophet_flow/data/leakage_firewall.py`](prophet_flow/data/leakage_firewall.py) and [`scripts/data_prep/`](scripts/data_prep/) (all pool builders, transmutation generators, manifest exporter, and independent WBM overlap verifier).
-- **Training structure manifests, transmuted archive & shared-runner outputs** (hosted on [GitHub Releases `v1.0.0`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/v1.0.0); full checksums in [`results/RELEASE_SHA256SUMS.txt`](results/RELEASE_SHA256SUMS.txt), audit report in [`results/wbm_overlap_audit_manifest.json`](results/wbm_overlap_audit_manifest.json)): [`training_structures_manifest.tsv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/training_structures_manifest.tsv.gz) (`1,072,352` active records), [`unique_parent_crystals_725317.tsv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/unique_parent_crystals_725317.tsv.gz) (`725,317` unique DFT parent IDs), [`transmuted_structures_65212.jsonl.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/transmuted_structures_65212.jsonl.gz) (all `65,212` initial + relaxed transmuted crystal structures), [`2026-12-22-diatomics.json.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/2026-12-22-diatomics.json.gz), and [`2026-12-22-md-metrics.csv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/2026-12-22-md-metrics.csv.gz).
+**Published Overlap Filter & Training Structure Lists**:
+- **Filter & data-prep code**: [`prophet_flow/data/leakage_firewall.py`](prophet_flow/data/leakage_firewall.py) and [`scripts/data_prep/`](scripts/data_prep/).
+- **Manifests & shared-runner outputs** ([GitHub Releases `v1.0.0`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/v1.0.0); checksums in [`results/RELEASE_SHA256SUMS.txt`](results/RELEASE_SHA256SUMS.txt), audit report in [`results/wbm_overlap_audit_manifest.json`](results/wbm_overlap_audit_manifest.json)): [`training_structures_manifest.tsv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/training_structures_manifest.tsv.gz) (`1,072,352` records), [`unique_parent_crystals_725317.tsv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/unique_parent_crystals_725317.tsv.gz) (`725,317` parents), [`transmuted_structures_65212.jsonl.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/transmuted_structures_65212.jsonl.gz) (`65,212` transmuted structures), [`2026-12-22-diatomics.json.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/2026-12-22-diatomics.json.gz), and [`2026-12-22-md-metrics.csv.gz`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/download/v1.0.0/2026-12-22-md-metrics.csv.gz).
 
-See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, transmutation provenance, granular `2026-11-19` `moyopy 0.22.0` WBM overlap table, and independent verification commands.
-
-> [!NOTE]
-> **Data Overlap Audit vs. `test_set_informed` Disclosure**: Zero WBM reduced formulas or prototypes appear across all `771,907` non-MPtrj and synthetic transmuted training records. The remaining `300,445` records (`771,907 + 300,445 = 1,072,352`) are strictly from the standard permitted `MPtrj` dataset, within which all `109,041` static MPtrj DFT equilibria (`20,215` polymorph formula candidates) have `0` WBM prototype hits (see [`docs/DATASETS.md`](docs/DATASETS.md) for exact frame-level `moyopy 0.22.0` counts on the remaining `191,404` MPtrj L1/trajectory records). Zero PhononDB-103 supercell force/κ labels enter training. Because aggregate error diagnostics from earlier development generations (including V3.5/V3.6 WBM evaluations and V5.2 anharmonic errors on polar rocksalts) informed subsequent architecture/loss design and L1a→L1c trunk progression, Matbench Discovery submissions transparently declare `test_set_informed: [discovery, phonons]`.
+See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, WBM overlap screening audit (`0` hits across all `771,907` non-MPtrj/synthetic records and `109,041` static MPtrj equilibria), and `test_set_informed` protocol details.
 
 ---
 
@@ -207,7 +201,7 @@ with AtomicFlowCalculator(
 ### 3. Official Matbench Discovery (>= 1.4.0) Evaluation
 
 ```bash
-# Step 1: Full 256,963 WBM pure 5-step force-free flow + terminal readout (0 FIRE steps, 0 Teacher)
+# Step 1: Full 256,963 WBM 5-step force-free flow + terminal readout
 # (Multi-GPU: run --num-shards 2 --shard-id 0 and --shard-id 1, then run again with --merge-shards)
 python scripts/eval_wbm_autonomous.py \
   --mode autonomous \
@@ -250,17 +244,17 @@ See [`docs/TRAINING.md`](docs/TRAINING.md) for stage-by-stage objectives, hyperp
 
 ---
 
-## Open Discussion (Non-Primary): Optional Self-PES FIRE Refinement
+## Optional Self-PES FIRE Refinement
 
-> [!IMPORTANT]
-> **NOT USED FOR MATBENCH DISCOVERY SUBMISSION**: **AtomicFlow-F NEVER submits any force-driven relaxation (FIRE / L-BFGS) results to Matbench Discovery.** All Matbench Discovery WBM discovery and geometry optimization submissions use **exclusively the 5-step force-free flow followed by a single-point terminal readout on the final frame and immediate stop (`0` FIRE steps, `n_steps: 5`, `converged: null`)**. Because the exact same single checkpoint also provides conservative forces (**F** = −∇*E*) for Phonons, MD, and Diatomics, the post-hoc refinement study below is retained **strictly as an exploratory scientific discussion—never as a leaderboard submission**.
+> [!NOTE]
+> **NOT USED FOR MATBENCH DISCOVERY SUBMISSION**: WBM submissions use exclusively the 5-step force-free flow (`n_steps: 5`, `converged: null`). The ablation below uses the same checkpoint's conservative forces (**F** = −∇*E*) purely for scientific analysis.
 
-Warm-starting ASE `FrechetCellFilter + FIRE` (f<sub>max</sub> = 0.02 eV/Å) from the 5-step Flow structure using **only the same checkpoint's own conservative force head** (0 teacher calls) converges in **18.1 steps on average** (median 15.0 steps; 98.72% converged, **0 diverged** across all 256,963 WBM crystals):
+Warm-starting ASE `FrechetCellFilter + FIRE` (f<sub>max</sub> = 0.02 eV/Å) from the 5-step Flow structure using the same checkpoint's conservative force head converges in **18.1 steps on average** (median 15.0 steps; 98.72% converged, 0 diverged across 256,963 WBM crystals):
 
-| Mode *(Same Single 62.25M Checkpoint, 0 Teacher)* | Steps | Uniq CPS | Full CPS | Uniq F1 | Full F1 | MAE *(eV/at)* | RMSD AUC | Σ = 10⁻² / 10⁻⁵ |
+| Mode *(Unified 62.25M Checkpoint)* | Steps | Uniq CPS | Full CPS | Uniq F1 | Full F1 | MAE *(eV/at)* | RMSD AUC | Σ = 10⁻² / 10⁻⁵ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Submitted Primary: Pure Flow + Terminal Readout (0-FIRE)** | 5 flow + 1 readout | **0.9177** | **0.9082** | 0.9222 | 0.9031 | 0.0204 | 0.7415 | 81.35% / 45.24% |
-| *Exploratory Only (NOT Submitted): Flow + Self-PES FIRE* | +18.1 FIRE | *0.9291* | *0.9198* | *0.9311* | *0.9125* | *0.0178* | *0.8107* | *81.49% / 50.92%* |
+| **Primary: 5-Step Flow (0 FIRE)** | 5 flow + 1 readout | **0.9177** | **0.9082** | 0.9222 | 0.9031 | 0.0204 | 0.7415 | 81.35% / 45.24% |
+| *Ablation: Flow + Self-PES FIRE* | +18.1 FIRE | *0.9291* | *0.9198* | *0.9311* | *0.9125* | *0.0178* | *0.8107* | *81.49% / 50.92%* |
 
 Details and reproduction scripts are isolated under [`scripts/optional_discussion/`](scripts/optional_discussion/) and [`results/optional_discussion_self_fire/`](results/optional_discussion_self_fire/).
 
