@@ -5,7 +5,7 @@ Demonstrates:
   1. Loading the single 238 MB zero-teacher checkpoint (`autonomous_champion.pt`, 62,248,732 params,
      locked 10L conservative E+F trunk SHA-256 = 98aee694...885c) strictly inside
      `ZeroTeacherFirewall(strict=True)` (0 Teacher weights, 0 Teacher calls, 0 FIRE steps).
-  2. PRIMARY PARADIGM: Performing 5-pass quotient-manifold Riemannian Flow relaxation
+  2. FIVE-STEP BASELINE: Performing 5-pass quotient-manifold Riemannian Flow relaxation
      (Macro K=2 + Micro K=3, 0 force evaluations, 0 FIRE steps) + 1x autonomous energy readout.
   3. CONSERVATIVE E + F INTERFACE: Optionally evaluating exact conservative forces (-dE/dr)
      and virial stresses via the same checkpoint's locked 10L PES trunk (`AtomicFlowCalculator`
@@ -138,7 +138,7 @@ def main() -> None:
         relaxed.info["energy_eV"] = raw_e
 
         print(
-            f"[Primary 0-FIRE Pure Flow (2 Macro + 3 Micro + 1 PES Readout)] "
+            f"[Baseline 0-FIRE Pure Flow (2 Macro + 3 Micro + 1 PES Readout)] "
             f"latency={dt_ms:.2f} ms | E_raw={raw_e:.6f} eV ({e_pa:.6f} eV/atom) | "
             f"est_fmax={fmax:.4f} eV/A | est_smax={smax:.4f} GPa"
         )

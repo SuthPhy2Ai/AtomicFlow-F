@@ -112,13 +112,15 @@ Running [`scripts/data_prep/verify_wbm_overlap_from_manifest.py`](../scripts/dat
 2. **Offline Validation Set (`Val 2,000`)**:
    - Within every training stage, intra-run checkpoint selection, early stopping, and the controlled `K = 2` vs `K = 3` tournament are performed exclusively on offline `Val 2,000` (`val_2000_pairs.pt` + `val_2000_pes_phonon_ref.pt`, zero WBM overlap; `phonon_twins_256` has 0 ID and 0 formula overlap with PhononDB-103).
 
-### Benchmark Transparency (`test_set_informed: [discovery, phonons]`)
+### Benchmark feedback and protocol selection
 
 Under the `matbench-discovery` metadata schema, `test_set_informed` covers not only test data in training, but also benchmark evaluation feedback from earlier related checkpoints that informed architectural, loss, or training-stage design:
 - **Earlier-generation WBM feedback (`discovery`)**: Earlier AtomicFlow development checkpoints were evaluated on WBM — specifically, the `MAE = 0.02096 eV/atom` (full test set, `P2-B2` / `V3.5-BlockLoRA-6L`), `R² = 0.8465`, and `symprec = 1e-5` match `53.92%` (unique prototypes, `P2-B3` / `V3.5-UltraLite-6L`) quoted in the `prophet_flow/models/v36_duallora_cascade.py` docstring are indeed WBM evaluation metrics from V3.5 that motivated the V3.6 dual-LoRA cascade and subsequent V4/V5 architecture iterations.
 - **Earlier-generation PhononDB-103 feedback (`phonons`)**: Aggregate error diagnostics of `V5.2` anharmonic `FC3` and equilibrium-stress errors on polar rocksalts (such as `NaF` and `AgBr`, noted in `prophet_flow/losses/v53_anharmonic_5pt_loss.py`) plus off-equilibrium overbinding diagnostics across `L1a → L1b → L1c` informed the V5.3 5-point localized supercell anharmonic loss and trunk-continuation schedule.
 
-Accordingly, all Matbench Discovery submissions for AtomicFlow-F transparently declare **`test_set_informed: [discovery, phonons]`**.
+- **WBM protocol selection (`discovery`, `geo_opt`)**. We compared the full WBM discovery and geometry results for five-step flow alone and flow followed by ASE FIRE. This comparison informed our choice of FIRE for [PR #434](https://github.com/janosh/matbench-discovery/pull/434). [Figshare v4](https://doi.org/10.6084/m9.figshare.35321887.v4) preserves both evaluations.
+
+The [model card](https://github.com/iamusen/matbench-discovery/blob/e9a830ca7b5ec008119a22b6b4db8bf72340c14a/matbench_discovery/models/atomicflow/atomicflow.yml) records these three disclosures under `test_set_informed`.
 
 ---
 
@@ -180,8 +182,8 @@ To respect upstream licensing and keep this repository lightweight, **raw third-
 | **Alexandria & sAlex** | Static DFT equilibrium anchors & transmutation seeds (`agm*`) | [alexandria.icams.rub.de](https://alexandria.icams.rub.de/) · [sAlex (Meta FAIR / Hugging Face)](https://huggingface.co/datasets/fairchem/OMat24) | CC-BY-4.0 |
 | **OMat24** | Non-equilibrium rattled trajectory parents (`omat24_spliced`) | [fair-chem / OMat24](https://huggingface.co/datasets/fairchem/OMat24) | CC-BY-4.0 |
 | **Prophet-OAME-MBD** | Upstream 10L backbone initialization & offline training teacher (0 teacher weights/calls at inference) | [kairos-materials/prophet](https://github.com/kairos-materials/prophet) | MIT (code) / CC-BY-4.0 (weights) |
-| **WBM (Matbench Discovery)** | Benchmark evaluation & zero-leakage exclusion (disclosed via `test_set_informed: [discovery, phonons]`) | [janosh/matbench-discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 / MIT |
-| **PhononDB-103** | Anharmonic thermal conductivity benchmark (0% supercell force/κ labels in training; disclosed via `test_set_informed: [discovery, phonons]`) | [PhononDB (A. Togo)](https://github.com/atztogo/phonondb) · [Matbench Discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 |
+| **WBM (Matbench Discovery)** | Overlap screening, development feedback and protocol selection (`discovery`, `geo_opt`) | [janosh/matbench-discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 / MIT |
+| **PhononDB-103** | Anharmonic thermal conductivity benchmark (0% supercell force/κ labels in training; development feedback disclosed under `phonons`) | [PhononDB (A. Togo)](https://github.com/atztogo/phonondb) · [Matbench Discovery](https://github.com/janosh/matbench-discovery) | CC-BY-4.0 |
 
 > [!NOTE]
 > **Attribution & Provenance**: AtomicFlow-F student training accesses only public `CC-BY-4.0` structures (`MPtrj`, `Alexandria`/`sAlex`, `OMat24`) and never directly accesses or redistributes upstream third-party proprietary or non-commercial DFT archives. All zero-leakage filtering (`prophet_flow/data/leakage_firewall.py`), data preparation & transmutation scripts (`scripts/data_prep/`), calibration (`scripts/prepare_mptrj_calibration.py`), and multi-stage training code (`scripts/train_atomicflow_f.sh`) are provided in this repository under the MIT License.

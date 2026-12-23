@@ -36,7 +36,7 @@ Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / Atomic
    - Trains Schur-equivariant multiplicity-space LoRA adapters atop frozen $`\phi^*`$ for nonlinear global basin entry on $`\mathcal{M}_N = (\mathbb{T}^{3N}/\mathbb{T}^3)\times\mathrm{Sym}^+(3)`$, combining dual-basin geodesic splicing, intermediate representation alignment (`REPA` `2→4, 4→8`), velocity/thermodynamic distillation, semigroup shortcut $`\alpha_{1\oplus 2}`$, and short-bond Pauli/EOS barriers (`N = 2,560` validation `RMSD: 64.4 → 56.2 mÅ`).
 4. **Stage 4 (`L4`, 10,000 steps) — Anisotropic SPD Riemannian Micro-Refinement (`K = 3`)**:
    - Trains 3-pass Riemannian micro-evolution (`α_k ∈ {1/3, 1/2, 1}`) inside the 16 mÅ O(3) DFT reconciliation tube using pre-distilled differentiation-free $`\hat{\mathbf{F}}_k, \hat{\boldsymbol{\sigma}}_k`$, $`\mathrm{Sym}^+(3)`$ node inverse stiffness $`\mathbf{M}_i^{-1}`$, $`\mathrm{Sym}^+(6)`$ Kelvin/Mandel crystal compliance $`\mathbf{S}_6`$, and neural Barzilai–Borwein secant memory $`\mathcal{H}_{k-1}`$ (`N = 4,066` validation `RMSD = 53.2 mÅ`, `6/6` candidates improved).
-   - Exports a single unified checkpoint supporting three evaluation modes: energy-only **`AtomicFlow`** ($`E_{\phi^*}(\hat{G}^*)`$), **`AtomicFlow-F`** (force-free relaxation + conservative $`-\nabla E_{\phi^*}`$), and optional **`AtomicFlow-F (Self-FIRE)`** (post-flow internal $`-\nabla E_{\phi^*}`$ refinement).
+   - Exports a single unified checkpoint supporting three evaluation modes: energy-only **`AtomicFlow`** ($`E_{\phi^*}(\hat{G}^*)`$), **`AtomicFlow-F`** (force-free relaxation + conservative $`-\nabla E_{\phi^*}`$), and **`AtomicFlow-F (Self-FIRE)`** (post-flow internal $`-\nabla E_{\phi^*}`$ refinement).
 
 | Property | Specification |
 | :--- | :--- |
@@ -45,7 +45,7 @@ Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / Atomic
 | **Shared Energy & Force Trunk** | 10-layer O(3)-equivariant `Seq-ASVD` conservative PES (frozen after Stage 2) |
 | **Flow Adapters** | Macro Quotient-Manifold Flow (`K = 2`) + SPD Riemannian Micro Flow (`K = 3`) |
 | **Inference Isolation** | `ZeroTeacherFirewall(strict=True)` — standalone checkpoint, no external teacher calls |
-| **Matbench Discovery Disclosure** | `test_set_informed: [discovery, phonons]` (see [`docs/DATASETS.md`](docs/DATASETS.md) & [`results/wbm_overlap_audit_manifest.json`](results/wbm_overlap_audit_manifest.json)) |
+| **Matbench Discovery Disclosure** | `test_set_informed` covers `discovery`, `geo_opt` and `phonons` (see [`docs/DATASETS.md`](docs/DATASETS.md) & [`results/wbm_overlap_audit_manifest.json`](results/wbm_overlap_audit_manifest.json)) |
 | **Checkpoint SHA-256** | `acc46b2b81800ad85eeda98c9a098673f84081d588c2d2208459809dc6a3aa9b` (238 MB; locked trunk `98aee694...885c`) |
 
 ---
@@ -82,6 +82,8 @@ See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, WB
 ## Matbench Discovery Results
 
 ### Primary submission for Matbench Discovery
+
+[PR #434](https://github.com/janosh/matbench-discovery/pull/434) covers all five tasks. [Figshare v4](https://doi.org/10.6084/m9.figshare.35321887.v4) includes the [comparison report](https://ndownloader.figshare.com/files/72948463) and [FIRE predictions](https://ndownloader.figshare.com/files/72948466). Use the V5.3c checkpoint inside the baseline ZIP. The separate checkpoint on Figshare belongs to the earlier December 14 study.
 
 The [FIRE release](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/matbench-v5.3c-fire-1) uses the full 17 December WBM evaluation. Two macro and three micro updates predict the lattice and coordinates without forces. ASE FIRE then refines both through `FrechetCellFilter` using the same checkpoint. Comparing the WBM results informed this choice. No teacher participates in inference.
 

@@ -209,12 +209,21 @@ def test_static_import_security_and_hygiene_audit() -> None:
         assert match is None, f"Internal tag/leak {match.group(0)!r} found in {path.relative_to(REPO_ROOT)}"
 
 
-def test_readme_documents_force_free_submission_and_non_submitted_fire_warning() -> None:
+def test_readme_documents_fire_submission_and_force_free_baseline() -> None:
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert "n_steps: 5" in readme and "converged: null" in readme
-    assert "NOT USED FOR MATBENCH DISCOVERY SUBMISSION" in readme
-    assert "test_set_informed: [discovery, phonons]" in readme
-    assert "Optional Self-PES FIRE Refinement" in readme
+    assert "NOT USED FOR MATBENCH DISCOVERY SUBMISSION" not in readme
+    assert "`test_set_informed` covers `discovery`, `geo_opt` and `phonons`" in readme
+    assert "Primary submission for Matbench Discovery" in readme
+    assert "FrechetCellFilter" in readme and "ASE FIRE" in readme
+    assert "matbench-v5.3c-fire-1" in readme and "matbench-v5.3c-1" in readme
+    assert "Five-step baseline" in readme
+    fire = REPO_ROOT / "results" / "optional_discussion_self_fire"
+    summary = json.loads((fire / "official_cps_summary.json").read_text("utf-8"))
+    assert summary["n_structures"] == 256963 and summary["teacher_fire_steps"] == 0
+    assert summary["is_pure_zero_fire_flow"] is False
+    assert f"{summary['CPS_yaml_rounded']:.5f}" in readme
+    assert f"{summary['unique_prototypes_F1']:.6f}" in readme
     assert "matbench_discovery_leaderboard.html" not in readme
     assert r"\AA" not in readme, "GitHub MathJax does not support \\AA; use Unicode Å / mÅ"
     assert not (REPO_ROOT / "docs" / "matbench_discovery_leaderboard.html").exists()
