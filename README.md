@@ -2,6 +2,7 @@
 
 **Quotient-Manifold Riemannian Flow with a Conservative Energy & Force (E + F) Trunk**
 
+[![Preprint](https://img.shields.io/static/v1?label=Preprint&message=v1%20PDF&color=7c3aed)](paper/v1/AtomicFlow_Manuscript_v1.pdf)
 [![Model](https://img.shields.io/static/v1?label=Model&message=V5.3c%20E%2BF&color=2563eb)](#architecture--four-stage-progressive-parent-model-distillation)
 [![Parameters](https://img.shields.io/static/v1?label=Params&message=62.25M&color=10b981)](#architecture--four-stage-progressive-parent-model-distillation)
 [![Primary CPS](https://img.shields.io/static/v1?label=Flow%20%2B%20FIRE%20CPS&message=0.92905&color=059669)](#matbench-discovery-results)
@@ -16,6 +17,7 @@
 
 - **WBM discovery and geometry optimization** use five force-free flow updates followed by ASE FIRE with the same model’s conservative forces and stress. The primary result for [PR #434](https://github.com/janosh/matbench-discovery/pull/434) has unique-prototype F1 **0.931061** and local CPS **0.92905**. The five-step flow-only result remains the baseline.
 - **Unified Conservative `EFS_G` Interface (`AtomicFlowCalculator`)**: Exposes exact conservative forces (**F** = −∇*E*) and Born-Huang virial stress (**σ**) from the same checkpoint via ASE [`AtomicFlowCalculator`](prophet_flow/calculator.py) for force-based benchmarks (**Phonons** — PhononDB-103 κ<sub>SRME</sub> = **0.0876**, **0 / 103** imaginary modes — **MD**, and **Diatomics**).
+- **Manuscript (Preprint v1)**: *Force-free crystal relaxation and conservative lattice dynamics via geometric deep learning* — [View PDF (`paper/v1`)](paper/v1/AtomicFlow_Manuscript_v1.pdf) · [Direct Download](https://raw.githubusercontent.com/SuthPhy2Ai/AtomicFlow-F/main/paper/v1/AtomicFlow_Manuscript_v1.pdf) · [All Versions (`paper/`)](paper/README.md).
 
 ---
 
@@ -269,6 +271,9 @@ AtomicFlow-F/
 ├── docs/
 │   ├── DATASETS.md                # Full 8-pool dataset provenance, schema & triple zero-leakage audit
 │   └── TRAINING.md                # End-to-end L0 -> L4 training reproduction guide
+├── paper/
+│   ├── README.md                  # Manuscript version archive, SHA-256 checksums & BibTeX citation
+│   └── v1/                        # Initial preprint draft v1 (`AtomicFlow_Manuscript_v1.pdf`)
 ├── prophet_flow/                  # Core models, losses, data/firewall, manifold, AtomicFlowCalculator, AtomicFlowRelaxer
 │   └── _vendor/prophet/           # Minimal MIT-licensed equivariant primitives (packaged in wheel)
 ├── scripts/
