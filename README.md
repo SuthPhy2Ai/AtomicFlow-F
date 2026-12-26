@@ -17,7 +17,7 @@
 
 - **WBM discovery and geometry optimization** use five force-free flow updates followed by ASE FIRE with the same model’s conservative forces and stress. The primary result for [PR #434](https://github.com/janosh/matbench-discovery/pull/434) has unique-prototype F1 **0.931061** and local CPS **0.92905**. The five-step flow-only result remains the baseline.
 - **Unified Conservative `EFS_G` Interface (`AtomicFlowCalculator`)**: Exposes exact conservative forces (**F** = −∇*E*) and Born-Huang virial stress (**σ**) from the same checkpoint via ASE [`AtomicFlowCalculator`](prophet_flow/calculator.py) for force-based benchmarks (**Phonons** — PhononDB-103 κ<sub>SRME</sub> = **0.0876**, **0 / 103** imaginary modes — **MD**, and **Diatomics**).
-- **Manuscript (Preprint v1)**: *Force-free crystal relaxation and conservative lattice dynamics via geometric deep learning* — [PDF (`v1.pdf`)](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf) · [All Versions (`paper/`)](paper/README.md).
+- **Manuscript (Preprint v1)**: *Force-free crystal relaxation and conservative lattice dynamics via geometric deep learning* — [Main PDF (`v1.pdf`)](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf) · [Supplementary Data (`v1_supplementary.pdf`)](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1_supplementary.pdf) · [All Versions (`paper/`)](paper/README.md).
 
 ---
 
@@ -25,7 +25,7 @@
 
 ![Four-Stage Progressive Parent-Model Distillation and Three-Mode Unified Deployment](assets/Fig_FourStage_Progressive_Distillation.png)
 
-*Figure note (Panel d): On **PhononDB-103**, `+ Supercell` (`0.093`, exact `0.0927`, **AtomicFlow-F**) shows the flow-only 0-FIRE pre-relaxation ablation (`E+F only` `0.105` → `+ Primitive` `0.098` → `+ Supercell` `0.093`), whereas `+ Self-FIRE` (`0.088`, exact **`0.0876`**) is the standard official `matbench-discovery` `scripts/run_phonons.py` protocol (ASE `FrechetCellFilter + FIRE` unit-cell relaxation with `AtomicFlowCalculator` prior to `0.03 Å` supercell displacements; dashed reference `Parent` = `0.065`). On **WBM** (right), **`2+3` (`0-FIRE`, MAE = 20.4 meV/at., F1 = 0.922)** is the sole Matbench Discovery WBM submission; `+FIRE` (`17.8 meV/at.`, `0.931`) is an optional non-submitted ablation.*
+*Figure note (Panel d): On **PhononDB-103**, `+ Supercell` (`0.093`, exact `0.0927`, **AtomicFlow-F**) shows the flow-only 0-FIRE pre-relaxation ablation (`E+F only` `0.105` → `+ Primitive` `0.098` → `+ Supercell` `0.093`), whereas `+ Self-FIRE` (`0.088`, exact **`0.0876`**) is the standard official `matbench-discovery` `scripts/run_phonons.py` protocol (ASE `FrechetCellFilter + FIRE` unit-cell relaxation with `AtomicFlowCalculator` prior to `0.03 Å` supercell displacements; dashed reference `Parent` = `0.065`). On **WBM** (right), **`2+3` (`0-FIRE`, MAE = 20.4 meV/at., F1 = 0.922)** is the pure force-free five-step baseline (**AtomicFlow / AtomicFlow-F**), and **`+FIRE` (`17.8 meV/at.`, `0.931`, **AtomicFlow-F [Self-FIRE]**)** adds post-flow internal ASE FIRE refinement on the same frozen trunk ([PR #434](https://github.com/janosh/matbench-discovery/pull/434)).*
 
 Unlike standard single-stage MLIP or direct-flow training, **AtomicFlow / AtomicFlow-F** is trained via a **four-stage progressive parent-model distillation pipeline** (*Energy-First* hierarchy):
 
@@ -85,7 +85,7 @@ See [`docs/DATASETS.md`](docs/DATASETS.md) for the complete 8-pool breakdown, WB
 
 ### Primary submission for Matbench Discovery
 
-[PR #434](https://github.com/janosh/matbench-discovery/pull/434) covers all five tasks. [Figshare v4](https://doi.org/10.6084/m9.figshare.35321887.v4) includes the [comparison report](https://ndownloader.figshare.com/files/72948463) and [FIRE predictions](https://ndownloader.figshare.com/files/72948466). Use the V5.3c checkpoint inside the baseline ZIP. The separate checkpoint on Figshare belongs to the earlier December 14 study.
+[PR #434](https://github.com/janosh/matbench-discovery/pull/434) covers all five tasks. Full prediction archives and audited comparison summaries are hosted directly in this repository and its GitHub Releases: [`matbench-v5.3c-fire-1`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/matbench-v5.3c-fire-1) (full WBM flow + ASE FIRE discovery and geometry optimization), [`matbench-v5.3c-1`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/matbench-v5.3c-1) (five-step force-free WBM baseline, PhononDB-103, and homonuclear diatomics), [`v1.0.0`](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/v1.0.0) (standalone V5.3c `autonomous_champion.pt` checkpoint, training manifests, and 20 ps NVT MD metrics), and [`results/`](results/) (side-by-side pure-flow and [`optional_discussion_self_fire/`](results/optional_discussion_self_fire/) comparison reports).
 
 The [FIRE release](https://github.com/SuthPhy2Ai/AtomicFlow-F/releases/tag/matbench-v5.3c-fire-1) uses the full 17 December WBM evaluation. Two macro and three micro updates predict the lattice and coordinates without forces. ASE FIRE then refines both through `FrechetCellFilter` using the same checkpoint. Comparing the WBM results informed this choice. No teacher participates in inference.
 
@@ -273,7 +273,8 @@ AtomicFlow-F/
 │   └── TRAINING.md                # End-to-end L0 -> L4 training reproduction guide
 ├── paper/
 │   ├── README.md                  # Manuscript version archive, SHA-256 checksums & BibTeX citation
-│   └── v1.pdf                     # Initial preprint draft v1 (served at suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf)
+│   ├── v1.pdf                     # Preprint v1 main manuscript (served at suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf)
+│   └── v1_supplementary.pdf       # Preprint v1 Supplementary Data (Notes 1-8, Algorithms S1-S2, Figs. S1-S3, Tables S1-S9)
 ├── prophet_flow/                  # Core models, losses, data/firewall, manifold, AtomicFlowCalculator, AtomicFlowRelaxer
 │   └── _vendor/prophet/           # Minimal MIT-licensed equivariant primitives (packaged in wheel)
 ├── scripts/

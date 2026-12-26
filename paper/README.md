@@ -12,12 +12,14 @@ This directory archives versioned Author's Original Version (preprint) PDFs of t
 
 | Version | Date | Scope | Direct PDF (GitHub Pages) | GitHub View | Size | SHA-256 |
 | :---: | :---: | :--- | :---: | :---: | ---: | :--- |
-| **v1** | 2026-12-25 | Initial preprint draft (main manuscript, 20 pages) | [Open PDF](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf) | [v1.pdf](v1.pdf) | 1.90 MB | `d5db854f08b0fa40a48e876accb6e60b94eeaf8bf48570e5a5d81b056551d7f1` |
+| **v1** | 2026-12-26 | Main manuscript (20 pages) | [Open PDF](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf) | [v1.pdf](v1.pdf) | 1.91 MB | `5468df495ad2e562f6e48878ef1a47f72b69c55f15bfeabbb9ea8db53e3ca1bb` |
+| **v1-SI** | 2026-12-26 | Supplementary Data (Notes 1–8, Algorithms S1–S2, Figs. S1–S3, Tables S1–S9; 49 pages) | [Open PDF](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1_supplementary.pdf) | [v1_supplementary.pdf](v1_supplementary.pdf) | 1.20 MB | `2a719773d10b983dcc8b5f75cd42a72739d8acf207cae5696ae914d6636c08c7` |
 
 ## Direct Links (v1)
 
-- **Short PDF URL (GitHub Pages, opens directly in browser)**: <https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf>
-- **GitHub repository file**: <https://github.com/SuthPhy2Ai/AtomicFlow-F/blob/main/paper/v1.pdf>
+- **Main manuscript PDF (GitHub Pages, opens directly in browser)**: <https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf>
+- **Supplementary Data PDF (GitHub Pages)**: <https://suthphy2ai.github.io/AtomicFlow-F/paper/v1_supplementary.pdf>
+- **GitHub repository files**: <https://github.com/SuthPhy2Ai/AtomicFlow-F/blob/main/paper/v1.pdf> · <https://github.com/SuthPhy2Ai/AtomicFlow-F/blob/main/paper/v1_supplementary.pdf>
 - **Version index**: <https://suthphy2ai.github.io/AtomicFlow-F/paper/>
 
 ## Citation (Preprint v1)
