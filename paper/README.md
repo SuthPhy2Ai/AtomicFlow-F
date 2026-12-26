@@ -12,8 +12,8 @@ This directory archives versioned Author's Original Version (preprint) PDFs of t
 
 | Version | Date | Scope | Direct PDF (GitHub Pages) | GitHub View | Size | SHA-256 |
 | :---: | :---: | :--- | :---: | :---: | ---: | :--- |
-| **v1** | 2026-12-26 | Main manuscript (20 pages) | [Open PDF](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf) | [v1.pdf](v1.pdf) | 1.91 MB | `5468df495ad2e562f6e48878ef1a47f72b69c55f15bfeabbb9ea8db53e3ca1bb` |
-| **v1-SI** | 2026-12-26 | Supplementary Data (Notes 1–8, Algorithms S1–S2, Figs. S1–S3, Tables S1–S9; 49 pages) | [Open PDF](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1_supplementary.pdf) | [v1_supplementary.pdf](v1_supplementary.pdf) | 1.20 MB | `2a719773d10b983dcc8b5f75cd42a72739d8acf207cae5696ae914d6636c08c7` |
+| **v1** | 2026-12-26 | Main manuscript (20 pages) | [Open PDF](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1.pdf) | [v1.pdf](v1.pdf) | 1.91 MB | `39eb870b65da7b9af14c1c55193ce6625032b17db48267c3a6b49639e424889d` |
+| **v1-SI** | 2026-12-26 | Supplementary Data (Notes 1–8, Algorithms S1–S2, Figs. S1–S3, Tables S1–S9; 49 pages) | [Open PDF](https://suthphy2ai.github.io/AtomicFlow-F/paper/v1_supplementary.pdf) | [v1_supplementary.pdf](v1_supplementary.pdf) | 1.20 MB | `061660967937bb102e4f4b6ea3bab3ce314654d18447e4eeea3ccd22d668a8c8` |
 
 ## Direct Links (v1)
 
